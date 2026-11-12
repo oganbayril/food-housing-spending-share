@@ -1,8 +1,8 @@
 # Deployment plan
 
 > **Historical (October 2026).** The site moved on 2026-11-12 to
-> https://food-housing-spending-share.oganbayril.com and the DuckDNS host below
-> was retired. The installer and gate checker this plan describes
+> https://food-housing-spending-share.oganbayril.com; the DuckDNS host below now
+> only redirects there (vps-infra `templates/redirect.caddy`). The installer and gate checker this plan describes
 > (`e2_install_site.sh`, `check_caddy_change.py`) were replaced by vps-infra's
 > `add-site` / `remove-site` and removed; they remain in git history.
 
