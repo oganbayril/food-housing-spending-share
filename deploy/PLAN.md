@@ -1,5 +1,11 @@
 # Deployment plan
 
+> **Historical (October 2026).** The site moved on 2026-11-12 to
+> https://food-housing-spending-share.oganbayril.com and the DuckDNS host below
+> was retired. The installer and gate checker this plan describes
+> (`e2_install_site.sh`, `check_caddy_change.py`) were replaced by vps-infra's
+> `add-site` / `remove-site` and removed; they remain in git history.
+
 Goal: serve `site/index.html` and `site/shares.csv` as a static site from the
 existing Hetzner VPS (`89.167.25.74`) with Caddy, next to the other projects
 on the box, without any project overwriting another's Caddy configuration.

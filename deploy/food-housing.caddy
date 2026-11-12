@@ -1,9 +1,11 @@
-# Static site: food-housing-spending-share.
-# Installed as /etc/caddy/sites-enabled/food-housing.conf, with the site address
-# below set to the real DuckDNS hostname (see deploy/PLAN.md).
-# Caddy obtains and renews the TLS certificate itself.
+# Static site: food-housing-spending-share, served from /srv/food-housing-share.
+# Installed with vps-infra's add-site, which replaces __DOMAIN__:
+#   add-site food-housing-spending-share deploy/food-housing.caddy food-housing-spending-share.oganbayril.com
+# DNS: A record on Cloudflare, DNS only (not proxied), so Caddy can get and
+# renew the TLS certificate itself.
+# (Until 2026-11-12 this site was food-housing.conf on a DuckDNS host; see deploy/PLAN.md.)
 
-FOODHOUSING_DOMAIN {
+__DOMAIN__ {
 	root * /srv/food-housing-share
 	file_server
 	encode zstd gzip
@@ -26,7 +28,7 @@ FOODHOUSING_DOMAIN {
 	header @csv Content-Disposition "attachment; filename=shares.csv"
 
 	log {
-		output file /var/log/caddy/food-housing.log
+		output file /var/log/caddy/food-housing-spending-share.log
 		format json
 	}
 }

@@ -3,7 +3,7 @@
 How much of household spending goes to food, housing and utilities,
 across 49 OECD and European countries (48 on the map), 1995-2024.
 
-**Live map: https://food-housing-spending-share.duckdns.org**
+**Live map: https://food-housing-spending-share.oganbayril.com**
 
 ![Essentials share tiers, Europe, 2024](images/map_2024_europe.png)
 
@@ -187,8 +187,10 @@ Edge and Firefox; Firefox needs `uv run --with playwright playwright install fir
 
 ```bash
 uv run --with playwright --with pillow python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, themes, phone taps, link preview
-uv run python -m unittest discover deploy/tests                  # deployment gate checker
-bash deploy/tests/test_e2_install_site.sh                        # install script failure paths
 ```
+
+Deploying: copy `site/` to `/srv/food-housing-share` on the server. The Caddy site
+is `deploy/food-housing.caddy`, installed with vps-infra's `add-site` (the command
+is in the file's header).
 
 Processed data is committed (`data/processed/`); raw downloads are not.

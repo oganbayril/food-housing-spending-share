@@ -67,7 +67,7 @@ IMAGES_DIR = PROJECT_ROOT / "images"
 # need ABSOLUTE https URLs: LinkedIn, WhatsApp, Telegram and X fetch the tags
 # without knowing which page they came from. REPO_URL is the git remote
 # (origin) without ".git"; the browser test checks they still match.
-SITE_URL = "https://food-housing-spending-share.duckdns.org/"
+SITE_URL = "https://food-housing-spending-share.oganbayril.com/"
 REPO_URL = "https://github.com/oganbayril/food-housing-spending-share"
 HEADLINE = "How much of household spending goes to food, housing and utilities"
 SHARE_DESCRIPTION = (
