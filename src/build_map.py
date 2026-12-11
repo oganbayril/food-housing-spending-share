@@ -5,6 +5,8 @@ Output:
                                 are loaded from Plotly's CDN, so it needs internet)
 - site/shares.csv               the processed data, as a download
 - site/favicon.svg              small icon (avoids a favicon.ico 404)
+- site/fonts/                   self-hosted Inter and Fraunces (copied from the
+                                portfolio site; not written by this script)
 - site/og-image.png             link-preview image (Open Graph), Europe, 1200 x 630 at 2x
 - images/map_2024.png           static image, world view, light theme (README)
 - images/map_2024_europe.png    static image, Europe view, light theme (README)
@@ -23,10 +25,13 @@ Design choices (see DATA_NOTES.md for the data decisions):
   * frames change only traces 0-3 (locations + hover text), never colours
     and never the layout, so the year slider and Play keep the current view
     and the current theme.
+- Look: the oganbayril.com design (paper/ink colours, Inter and Fraunces,
+  square buttons), from plotly_theme.py. Every colour comes from
+  data_palette.py, which is shared across projects and copied here unchanged.
 - Themes: System / Light / Dark toggle in the page header, remembered in
-  localStorage. On a dark background the ramp runs the other way (lower =
-  darkest blue, higher = lightest), so higher shares stand out in both.
-  Both ramps were validated with the dataviz palette validator (--ordinal).
+  localStorage. Stronger colour = a higher share: darker blue on light,
+  lighter blue on dark. Each tier is at least 3:1 against the land and the
+  page in both themes (data_palette.check()).
 - Views: World and Europe presets set the whole view (scale, centre and
   rotation). Scroll zoom is on but clamped by a small relayout listener:
   never zoomed out beyond World, no dragging at World scale, and when zoomed
@@ -49,6 +54,8 @@ import shutil
 import pandas as pd
 import plotly.graph_objects as go
 
+import data_palette
+import plotly_theme
 from country_codes import ISO3_NAMES
 from decisions import (
     FIRST_YEAR,
@@ -69,6 +76,7 @@ IMAGES_DIR = PROJECT_ROOT / "images"
 # (origin) without ".git"; the browser test checks they still match.
 SITE_URL = "https://food-housing-spending-share.oganbayril.com/"
 REPO_URL = "https://github.com/oganbayril/food-housing-spending-share"
+PORTFOLIO_URL = "https://oganbayril.com/projects"
 HEADLINE = "How much of household spending goes to food, housing and utilities"
 SHARE_DESCRIPTION = (
     "Food, housing and utilities as a share of household consumption spending in OECD and "
@@ -114,7 +122,8 @@ LEGEND_LAYOUTS = {
         "layout": {"legend.orientation": "v", "legend.x": 0.01, "legend.y": 0.06,
                    "legend.xanchor": "left", "legend.yanchor": "bottom",
                    "legend.title.text": LEGEND_TITLE, "legend.title.side": "top",
-                   "legend.entrywidthmode": "pixels", "legend.entrywidth": 0},
+                   "legend.entrywidthmode": "pixels", "legend.entrywidth": 0,
+                   "legend.font.size": 12, "legend.title.font.size": 12},
     },
     "top": {    # 600-999 px
         "names": TIER_ORDER,
@@ -122,7 +131,8 @@ LEGEND_LAYOUTS = {
                    "legend.xanchor": "left", "legend.yanchor": "bottom",
                    "legend.title.text": LEGEND_TITLE.replace("<br>", " "), "legend.title.side": "top",
                    # two entries per row, wrapped inside the map's width
-                   "legend.entrywidthmode": "fraction", "legend.entrywidth": 0.5},
+                   "legend.entrywidthmode": "fraction", "legend.entrywidth": 0.5,
+                   "legend.font.size": 12, "legend.title.font.size": 12},
     },
     "compact": {  # under 600 px
         "names": TIER_SHORT + [NO_DATA],
@@ -130,36 +140,39 @@ LEGEND_LAYOUTS = {
                    "legend.xanchor": "left", "legend.yanchor": "bottom",
                    "legend.title.text": "<b>Essentials share</b> (% of household spending)",
                    "legend.title.side": "top",
-                   "legend.entrywidthmode": "fraction", "legend.entrywidth": 0.5},
+                   # 11 px: the title is in Fraunces, wider than the old system
+                   # font; at 12 px it ran under the Plotly toolbar at 390 px
+                   # (at 375 and 320 px it already did with the old font).
+                   "legend.entrywidthmode": "fraction", "legend.entrywidth": 0.5,
+                   "legend.font.size": 11, "legend.title.font.size": 11},
     },
 }
 
-# Colours per theme. Light: the validated ramp light -> dark. Dark: the same
-# hue, validated against the dark surface, darkest step for "lower".
-THEMES = {
-    "light": {
-        "tiers": ["#86b6ef", "#2a78d6", "#104281"],
-        "no_data": "#c3c2b7",
-        "surface": "#fcfcfb",
-        "land": "#f0efec",
-        "text": "#0b0b0b",
-        "text_2": "#52514e",
-        "control_bg": "#ffffff",
-        "border": "#c3c2b7",
-        "legend_bg": "rgba(252,252,251,0.85)",
-    },
-    "dark": {
-        "tiers": ["#184f95", "#3987e5", "#9ec5f4"],
-        "no_data": "#898781",
-        "surface": "#1a1a19",
-        "land": "#2c2c2a",
-        "text": "#ffffff",
-        "text_2": "#c3c2b7",
-        "control_bg": "#262624",
-        "border": "#383835",
-        "legend_bg": "rgba(26,26,25,0.85)",
-    },
-}
+# Colours per theme, all from data_palette.py (shared across projects).
+#
+# Tiers in tier order: lower, moderate, higher. The palette's ramps have 4 or
+# 5 steps and run least -> most, the same order as the tiers; three tiers use
+# the 5-step ramp's first, middle and last steps, which keeps the gaps between
+# neighbouring tiers even (about 1.7:1 each) and every tier at least 3:1
+# against the land and the page.
+TIER_STEPS = [0, 2, 4]
+THEMES = {}
+for _mode in data_palette.THEMES:
+    _tokens = data_palette.TOKENS[_mode]
+    _ramp = data_palette.sequential(_mode, 5)
+    THEMES[_mode] = {
+        "tiers": [_ramp[i] for i in TIER_STEPS],
+        "no_data": data_palette.no_data(_mode),
+        "surface": _tokens["paper"],
+        "land": data_palette.land(_mode),
+        "text": _tokens["ink"],
+        "body": _tokens["body"],
+        "text_2": _tokens["muted"],
+        "control_bg": _tokens["paper"],
+        "border": _tokens["rule"],
+        "legend_bg": _tokens["legend_bg"],
+        "accent": _tokens["accent"],
+    }
 LIGHT = THEMES["light"]
 
 
@@ -242,23 +255,28 @@ PLOTLY_CONFIG = {
 # - styles: 'unsafe-inline', because Plotly sets style="..." attributes and
 #   injects <style> elements at runtime (static page, no user input)
 # - images: same origin (favicon) and blob: (Plotly's PNG export)
+# - fonts: same origin (self-hosted Inter and Fraunces in site/fonts)
 # - connections: Plotly's CDN, which serves the map outlines
 CSP_TEMPLATE = (
     "default-src 'none'; "
     "script-src {script_hashes}; "
     "style-src 'unsafe-inline'; "
     "img-src 'self' blob:; "
+    "font-src 'self'; "
     "connect-src https://cdn.plot.ly; "
     "base-uri 'none'; "
     "form-action 'none'"
 )
 
+# Same bar icon as before, in palette colours (as in typical-vs-average).
+_ICON_FILL = data_palette.sequential("light", 4)[2]
+_ICON_BARS = data_palette.TOKENS["light"]["paper"]
 FAVICON_SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">'
-    '<rect width="16" height="16" rx="3" fill="#2a78d6"/>'
-    '<rect x="3" y="9" width="3" height="4" fill="#cde2fb"/>'
-    '<rect x="7" y="6" width="3" height="7" fill="#cde2fb"/>'
-    '<rect x="11" y="3" width="2" height="10" fill="#cde2fb"/>'
+    f'<rect width="16" height="16" rx="3" fill="{_ICON_FILL}"/>'
+    f'<rect x="3" y="9" width="3" height="4" fill="{_ICON_BARS}"/>'
+    f'<rect x="7" y="6" width="3" height="7" fill="{_ICON_BARS}"/>'
+    f'<rect x="11" y="3" width="2" height="10" fill="{_ICON_BARS}"/>'
     "</svg>\n"
 )
 
@@ -462,10 +480,10 @@ def build_figure(table):
     for year in years:
         steps.append(dict(label=str(year), method="animate", args=[[str(year)], animation_args(0)]))
     fig.update_layout(
-        paper_bgcolor=LIGHT["surface"],
-        plot_bgcolor=LIGHT["surface"],
-        font=dict(family='system-ui, -apple-system, "Segoe UI", sans-serif', color=LIGHT["text"]),
-        margin=dict(l=10, r=10, t=10, b=10),
+        # Paper, fonts, hover label, legend look and margins: the shared
+        # oganbayril.com template (plotly_theme.py). The page script swaps in
+        # the dark values from the same module.
+        template=plotly_theme.template("light"),
         # No fixed height: the map div's CSS height (MAP_HEIGHT_CSS) decides,
         # and Plotly fills it (config "responsive"). PNGs set their own size.
         # Must stay "pan": with dragmode off, Plotly also turns scroll zoom off.
@@ -474,15 +492,18 @@ def build_figure(table):
         legend=dict(
             title=dict(text=LEGEND_TITLE),
             orientation="v", x=0.01, y=0.06, xanchor="left", yanchor="bottom",
-            bgcolor=LIGHT["legend_bg"],
             itemclick=False,        # clicking would only hide the legend entry
             itemdoubleclick=False,
         ),
-        hoverlabel=dict(bgcolor=LIGHT["control_bg"], font_size=13, align="left"),
         sliders=[dict(
             active=years.index(MAP_DEFAULT_YEAR),
             currentvalue=dict(prefix="Year: "),
             pad=dict(t=40, b=10),
+            # 11 px: Inter's digits are wider than the old system font; at
+            # 12 px Plotly labelled only every second year at 1280 px wide.
+            font=dict(size=11),
+            bgcolor=LIGHT["control_bg"], bordercolor=LIGHT["text_2"], borderwidth=1,
+            activebgcolor=LIGHT["border"], tickcolor=LIGHT["text_2"],
             x=0, len=1, xanchor="left", y=0, yanchor="top",
             steps=steps,
         )],
@@ -566,19 +587,11 @@ def theme_payload():
             "legendColors": tier_colors(theme),
             "border": theme["surface"],
             "layout": {
-                "paper_bgcolor": theme["surface"],
-                "plot_bgcolor": theme["surface"],
-                "font.color": theme["text"],
-                "geo.bgcolor": theme["surface"],
-                "geo.landcolor": theme["land"],
-                "geo.countrycolor": theme["surface"],
-                "legend.bgcolor": theme["legend_bg"],
-                "legend.font.color": theme["text"],
-                "hoverlabel.bgcolor": theme["control_bg"],
-                "hoverlabel.font.color": theme["text"],
-                "hoverlabel.bordercolor": theme["border"],
+                **plotly_theme.theme_relayout(mode),
                 "sliders[0].bgcolor": theme["control_bg"],
-                "sliders[0].bordercolor": theme["border"],
+                "sliders[0].bordercolor": theme["text_2"],
+                "sliders[0].activebgcolor": theme["border"],
+                "sliders[0].tickcolor": theme["text_2"],
                 "sliders[0].font.color": theme["text"],
                 "sliders[0].currentvalue.font.color": theme["text"],
             },
@@ -904,7 +917,11 @@ PAGE_SCRIPT = """(function () {
   }
   var settling = false;
   function enforceLimits() {
-    var sp = subplot(), p = sp.projection;
+    var sp = subplot(), p = sp && sp.projection;
+    // Mid-redraw (e.g. the font-load resize overlapping the legend relayout
+    // on phones) the subplot has no projection yet; the view in the layout
+    // is already a limited one, so there is nothing to do.
+    if (!p) { return; }
     var before = [p.scale(), p.translate()[0], p.translate()[1]].concat(p.rotate());
     limitView(sp);
     var after = [p.scale(), p.translate()[0], p.translate()[1]].concat(p.rotate());
@@ -1012,6 +1029,11 @@ PAGE_SCRIPT = """(function () {
     applyTheme(storedChoice());
     fitLegend();
     markPreset();
+    // Plotly sizes the legend and slider from the font on screen when it
+    // draws. If the web fonts (Inter, Fraunces) arrive later, measure again.
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { Plotly.Plots.resize(map); });
+    }
   };
   if (window.mapDrawn) { window.initMap(); }
 })();"""
@@ -1090,48 +1112,69 @@ def page_html(fig, table, og_version):
 <title>Food, Housing and Utilities Spending Share</title>
 {share_tags(og_version)}
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+{plotly_theme.preload_links()}
 <script>{EARLY_THEME_SCRIPT}</script>
 <style>
-  :root {{ --surface: {light['surface']}; --text: {light['text']}; --text-2: {light['text_2']};
-          --border: {light['border']}; --control: {light['control_bg']}; --accent: {light['tiers'][1]};
-          color-scheme: light; }}
+  {plotly_theme.css_rules()}
+  /* oganbayril.com tokens (data_palette.TOKENS). --text / --text-2 / --surface
+     are the names the rest of this page uses. */
+  :root {{ --surface: {light['surface']}; --text: {light['text']}; --body: {light['body']};
+          --text-2: {light['text_2']}; --border: {light['border']}; --control: {light['control_bg']};
+          --accent: {light['accent']}; color-scheme: light; }}
   @media (prefers-color-scheme: dark) {{
     :root:not([data-theme="light"]) {{ --surface: {dark['surface']}; --text: {dark['text']};
-          --text-2: {dark['text_2']}; --border: {dark['border']}; --control: {dark['control_bg']};
-          --accent: {dark['tiers'][1]}; color-scheme: dark; }}
+          --body: {dark['body']}; --text-2: {dark['text_2']}; --border: {dark['border']};
+          --control: {dark['control_bg']}; --accent: {dark['accent']}; color-scheme: dark; }}
   }}
   :root[data-theme="dark"] {{ --surface: {dark['surface']}; --text: {dark['text']};
-          --text-2: {dark['text_2']}; --border: {dark['border']}; --control: {dark['control_bg']};
-          --accent: {dark['tiers'][1]}; color-scheme: dark; }}
-  body {{ margin: 0; background: var(--surface); color: var(--text);
-         font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }}
-  main {{ max-width: 1100px; margin: 0 auto; padding: 16px; }}
+          --body: {dark['body']}; --text-2: {dark['text_2']}; --border: {dark['border']};
+          --control: {dark['control_bg']}; --accent: {dark['accent']}; color-scheme: dark; }}
+  body {{ margin: 0; background: var(--surface); color: var(--body);
+         font: 400 1rem/1.6 {plotly_theme.SANS}; }}
+  main {{ max-width: 1100px; margin: 0 auto; padding: 20px 16px 8px; }}
   header {{ display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start;
-           justify-content: space-between; }}
-  h1 {{ font-size: 1.5rem; margin: 0.25rem 0; flex: 1 1 20rem; }}
-  .lede, .caption {{ color: var(--text-2); margin: 0 0 0.75rem; }}
-  .caption {{ font-size: 0.9rem; }}
+           justify-content: space-between; border-bottom: 1px solid var(--text);
+           padding-bottom: 12px; margin-bottom: 12px; }}
+  h1 {{ font: 400 clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem)/1.1 {plotly_theme.SERIF};
+        letter-spacing: -.02em; color: var(--text); margin: 0.25rem 0; flex: 1 1 20rem; }}
+  strong {{ color: var(--text); font-weight: 600; }}
+  .lede, .caption {{ margin: 0 0 0.75rem; }}
+  .lede {{ color: var(--body); }}
+  .caption {{ font-size: 0.9rem; color: var(--text-2); }}
   /* The map's height. Plotly (responsive) fills its parent, so the height
      is set here; Plotly's own wrapper div must fill the frame too. */
-  .map-frame {{ height: {MAP_HEIGHT_CSS}; }}
+  .map-frame {{ height: {MAP_HEIGHT_CSS}; border-block: 1px solid var(--border); }}
   .map-frame > div, .map-frame .plotly-graph-div {{ height: 100%; }}
   /* Touch: at World scale a vertical swipe scrolls the page (pinch still
      reaches the map); zoomed in, the map takes all touch gestures. */
   .map-frame {{ touch-action: pan-y; }}
   .map-frame.zoomed {{ touch-action: none; }}
   .map-frame.zoomed .geo {{ cursor: grab; }}
-  .segmented {{ display: inline-flex; border: 1px solid var(--border); border-radius: 6px;
-               overflow: hidden; }}
-  .segmented button {{ font: inherit; font-size: 0.85rem; padding: 4px 10px; border: 0;
-                      background: var(--control); color: var(--text); cursor: pointer; }}
-  .segmented button + button {{ border-left: 1px solid var(--border); }}
-  .segmented button[aria-pressed="true"] {{ background: var(--accent); color: #ffffff; }}
-  .segmented button:focus-visible {{ outline: 2px solid var(--accent); outline-offset: -2px; }}
+  /* Buttons as on oganbayril.com: 1px ink outline, square corners; the
+     chosen one (aria-pressed) is the primary style, ink with paper text. */
+  .segmented {{ display: inline-flex; border: 1px solid var(--text); }}
+  .segmented button {{ font: 500 0.875rem/1.2 {plotly_theme.SANS}; min-height: 44px; min-width: 44px;
+                      padding: 0 14px; border: 0; border-radius: 0; background: transparent;
+                      color: var(--text); cursor: pointer; }}
+  .segmented button + button {{ border-left: 1px solid var(--text); }}
+  .segmented button:hover {{ background: var(--border); }}
+  .segmented button[aria-pressed="true"] {{ background: var(--text); color: var(--surface); }}
+  .segmented button:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 2px;
+                                    position: relative; z-index: 1; }}
   .map-tools {{ display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
                margin: 0.25rem 0; }}
   .year-note {{ min-height: 1.4em; font-size: 0.9rem; color: var(--text-2); margin: 0; flex: 1 1 16rem; }}
-  ul {{ color: var(--text-2); font-size: 0.9rem; padding-left: 1.2rem; }}
-  a {{ color: inherit; }}
+  ul {{ color: var(--body); font-size: 0.9375rem; padding-left: 1.2rem; }}
+  li {{ margin: 0.35rem 0; }}
+  a {{ color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }}
+  a:hover {{ text-decoration-thickness: 2px; }}
+  a:focus-visible {{ outline: 2px solid var(--accent); outline-offset: 3px; }}
+  /* "Part of oganbayril.com": quiet, muted text, accent only on hover. */
+  .site-link {{ max-width: 1100px; margin: 1.5rem auto 0; padding: 0 16px; }}
+  .site-link p {{ border-top: 1px solid var(--border); margin: 0; font-size: 0.875rem;
+                 color: var(--text-2); }}
+  .site-link a {{ display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); }}
+  .site-link a:hover {{ color: var(--accent); }}
 </style>
 </head>
 <body>
@@ -1183,6 +1226,9 @@ total household consumption spending. Fixed thresholds, the same for every count
   <li>{MAP_LAST_YEAR + 1} is not shown: too few countries had published it.</li>
 </ul>
 </main>
+<footer class="site-link">
+<p><a href="{PORTFOLIO_URL}">Part of oganbayril.com</a></p>
+</footer>
 <script>{page_script()}</script>
 </body>
 </html>
@@ -1283,12 +1329,12 @@ def save_og_image(fig, path):
             dict(text=f"<b>{HEADLINE.replace(' goes to', '<br>goes to')}</b>",
                  x=0.03, y=1 + (top - 18) / plot_height, xref="paper", yref="paper",
                  yanchor="top", xanchor="left", align="left", showarrow=False,
-                 font=dict(size=52, color=LIGHT["text"])),
+                 font=dict(family=plotly_theme.SERIF, size=52, color=LIGHT["text"])),
         ],
         # Lower left, over the Atlantic: no in-scope country there.
         legend=dict(
             title=dict(text=f"<b>{MAP_DEFAULT_YEAR}</b>: food, housing and utilities,<br>% of household spending",
-                       side="top", font=dict(size=22, color=LIGHT["text"])),
+                       side="top", font=dict(family=plotly_theme.SERIF, size=22, color=LIGHT["text"])),
             orientation="v", x=0.01, y=0.03, xanchor="left", yanchor="bottom",
             font=dict(size=22, color=LIGHT["text"]), bgcolor=LIGHT["legend_bg"],
             entrywidthmode="pixels", entrywidth=0, itemsizing="constant",
