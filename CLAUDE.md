@@ -91,8 +91,8 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
 - [x] og-image at 2x (2400x1260) with ?v=<sha256[:10]> URL; README for the LinkedIn post;
   wording "food, housing and utilities" everywhere ("housing & utilities" only as the
   category label). ddc49e3, 200 checks, uploaded 2026-10-14.
-- [x] Restyled to match oganbayril.com (branch restyle-portfolio-theme, 2026-12-12, not pushed or
-  deployed): `src/plotly_theme.py` (copied from typical-vs-average), all colours from
+- [x] Restyled to match oganbayril.com (d98cc2f, 200 checks; merged to main and uploaded 2026-12-12:
+  index.html, favicon.svg, og-image.png, new fonts/ dir 755 + files 644, checksums match, no reload): `src/plotly_theme.py` (copied from typical-vs-average), all colours from
   `src/data_palette.py` (shared, never edit here; tiers = 5-step ramp steps 0/2/4),
   self-hosted fonts in `site/fonts`, "Part of oganbayril.com" footer.
 
