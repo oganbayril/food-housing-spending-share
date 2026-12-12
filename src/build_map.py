@@ -918,9 +918,11 @@ PAGE_SCRIPT = """(function () {
   var settling = false;
   function enforceLimits() {
     var sp = subplot(), p = sp && sp.projection;
-    // Mid-redraw (e.g. the font-load resize overlapping the legend relayout
-    // on phones) the subplot has no projection yet; the view in the layout
-    // is already a limited one, so there is nothing to do.
+    // While the map is still being drawn, the subplot has no projection yet.
+    // Plotly's own "responsive" resize can emit plotly_relayout in that
+    // moment (seen on first visits at phone widths in Edge, when a window
+    // resize lands during the first draw). The map is being drawn from the
+    // layout, whose view is already a limited one, so there is nothing to do.
     if (!p) { return; }
     var before = [p.scale(), p.translate()[0], p.translate()[1]].concat(p.rotate());
     limitView(sp);

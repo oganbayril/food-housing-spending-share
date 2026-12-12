@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-tNzOJ4epn8JZXET29Rotbx7N5v6tT2OrAC1BSHJsEzE=' 'sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=' 'sha256-0S+SzmvFR4POCxQWDEO0l42+xRHJZp1//Qf7DMppU7E=' 'sha256-XCXqRNKrwYnaOYVoSzN8h1y6ZJSKniHQbTuSyJ5VKrE='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src https://cdn.plot.ly; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-tNzOJ4epn8JZXET29Rotbx7N5v6tT2OrAC1BSHJsEzE=' 'sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=' 'sha256-0S+SzmvFR4POCxQWDEO0l42+xRHJZp1//Qf7DMppU7E=' 'sha256-fNIjJOoD4CrbVep8uG1bjlax/faPsBNX5OJlX/HPYNk='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src https://cdn.plot.ly; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Food, Housing and Utilities Spending Share</title>
@@ -4077,9 +4077,11 @@ return Plotly;
   var settling = false;
   function enforceLimits() {
     var sp = subplot(), p = sp && sp.projection;
-    // Mid-redraw (e.g. the font-load resize overlapping the legend relayout
-    // on phones) the subplot has no projection yet; the view in the layout
-    // is already a limited one, so there is nothing to do.
+    // While the map is still being drawn, the subplot has no projection yet.
+    // Plotly's own "responsive" resize can emit plotly_relayout in that
+    // moment (seen on first visits at phone widths in Edge, when a window
+    // resize lands during the first draw). The map is being drawn from the
+    // layout, whose view is already a limited one, so there is nothing to do.
     if (!p) { return; }
     var before = [p.scale(), p.translate()[0], p.translate()[1]].concat(p.rotate());
     limitView(sp);
