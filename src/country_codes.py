@@ -51,8 +51,7 @@ EUROSTAT_TO_ISO3 = {
     "RS": "SRB",
     "TR": "TUR",
     # Kosovo has no official ISO code. "XKX" is the user-assigned code used by
-    # the EU and World Bank. Whether Plotly's map has a shape for it is still
-    # to be checked at the map step.
+    # the EU and World Bank. Plotly's map has no shape for it (DATA_NOTES L4).
     "XK": "XKX",
 }
 

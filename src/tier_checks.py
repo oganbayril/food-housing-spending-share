@@ -1,10 +1,8 @@
 """Check how robust tier assignments are to the COICOP version choice.
 
-Not run yet: the tier thresholds have not been chosen. Once they are, call
-the two functions below with them, e.g.
+Used by src/analyze_essentials.py with the thresholds from decisions.py, e.g.
 
-    thresholds = [20, 25]   # boundaries between green/yellow and yellow/red
-    find_tier_disagreements(overlap, "housing", thresholds)
+    find_tier_disagreements(overlap, "essentials", TIER_THRESHOLDS)
 
 Two kinds of check:
 1. find_tier_disagreements: for country-years published in BOTH COICOP
@@ -36,7 +34,7 @@ def find_tier_disagreements(overlap, measure, thresholds):
 
     `overlap` is data/processed/checks/coicop_versions_overlap.csv, with
     columns like "housing_share_1999" and "housing_share_2018".
-    `measure` is "food" or "housing".
+    `measure` is the column prefix: "food", "housing" or "essentials".
     """
     column_1999 = f"{measure}_share_1999"
     column_2018 = f"{measure}_share_2018"

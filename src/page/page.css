@@ -1,0 +1,54 @@
+__FONT_FACES__
+/* oganbayril.com tokens (data_palette.TOKENS). --text / --text-2 / --surface
+   are the names the rest of this page uses. */
+:root { __LIGHT_VARIABLES__ color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { __DARK_VARIABLES__ color-scheme: dark; }
+}
+:root[data-theme="dark"] { __DARK_VARIABLES__ color-scheme: dark; }
+body { margin: 0; background: var(--surface); color: var(--body);
+       font: 400 1rem/1.6 __SANS__; }
+main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 8px; }
+header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start;
+         justify-content: space-between; border-bottom: 1px solid var(--text);
+         padding-bottom: 12px; margin-bottom: 12px; }
+h1 { font: 400 clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem)/1.1 __SERIF__;
+      letter-spacing: -.02em; color: var(--text); margin: 0.25rem 0; flex: 1 1 20rem; }
+strong { color: var(--text); font-weight: 600; }
+.lede, .caption { margin: 0 0 0.75rem; }
+.lede { color: var(--body); }
+.caption { font-size: 0.9rem; color: var(--text-2); }
+/* The map's height. Plotly (responsive) fills its parent, so the height
+   is set here; Plotly's own wrapper div must fill the frame too. */
+.map-frame { height: __MAP_HEIGHT__; border-block: 1px solid var(--border); }
+.map-frame > div, .map-frame .plotly-graph-div { height: 100%; }
+/* Touch: at World scale a vertical swipe scrolls the page (pinch still
+   reaches the map); zoomed in, the map takes all touch gestures. */
+.map-frame { touch-action: pan-y; }
+.map-frame.zoomed { touch-action: none; }
+.map-frame.zoomed .geo { cursor: grab; }
+/* Buttons as on oganbayril.com: 1px ink outline, square corners; the
+   chosen one (aria-pressed) is the primary style, ink with paper text. */
+.segmented { display: inline-flex; border: 1px solid var(--text); }
+.segmented button { font: 500 0.875rem/1.2 __SANS__; min-height: 44px; min-width: 44px;
+                    padding: 0 14px; border: 0; border-radius: 0; background: transparent;
+                    color: var(--text); cursor: pointer; }
+.segmented button + button { border-left: 1px solid var(--text); }
+.segmented button:hover { background: var(--border); }
+.segmented button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
+.segmented button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px;
+                                  position: relative; z-index: 1; }
+.map-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
+             margin: 0.25rem 0; }
+.year-note { min-height: 1.4em; font-size: 0.9rem; color: var(--text-2); margin: 0; flex: 1 1 16rem; }
+ul { color: var(--body); font-size: 0.9375rem; padding-left: 1.2rem; }
+li { margin: 0.35rem 0; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }
+a:hover { text-decoration-thickness: 2px; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* "Part of oganbayril.com": quiet, muted text, accent only on hover. */
+.site-link { max-width: 1100px; margin: 1.5rem auto 0; padding: 0 16px; }
+.site-link p { border-top: 1px solid var(--border); margin: 0; font-size: 0.875rem;
+               color: var(--text-2); }
+.site-link a { display: inline-flex; align-items: center; min-height: 44px; color: var(--text-2); }
+.site-link a:hover { color: var(--accent); }

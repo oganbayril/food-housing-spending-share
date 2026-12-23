@@ -7,7 +7,7 @@ What is here is STYLE only: fonts, hover labels, legend, margins. All
 colours (page tokens and data colours) come from data_palette.py.
 
 Fonts: the page self-hosts Inter (text) and Fraunces (titles) from
-site/fonts/ (see fonts.css_rules). Static PNG exports (kaleido) only see
+site/fonts/ (see css_rules below). Static PNG exports (kaleido) only see
 fonts installed on the machine, so they fall back to Arial / Georgia.
 """
 
