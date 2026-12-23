@@ -109,6 +109,8 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   must match the Python plotly version), page 1.5 -> 0.5 MB gzipped. 27 unit, 214 browser checks.
 - [x] Uploaded site/topojson/ (dir 755, file 644), then index.html, 2026-12-23; checksums match, no reload,
   live page checked in Edge and Firefox. Any later upload to a new server: topojson/ first.
+- [x] GitHub Actions runs the unit tests on every push (`.github/workflows/tests.yml`, 2026-12-23;
+  actions pinned by commit). Browser tests stay local: run them before every upload.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
