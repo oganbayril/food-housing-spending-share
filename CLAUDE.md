@@ -116,7 +116,7 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   come from `decisions.py`. 27 unit, 230 browser checks.
 - [x] Uploads use the limited `food-housing` account: `bash deploy/upload.sh` (`--check` to list
   differences), never root. Set up with `deploy/setup_upload_account.sh`.
-- [ ] Upload the rebuilt site/index.html (fewer redraws; only that file differs).
+- [x] Uploaded index.html 2026-12-23 with `deploy/upload.sh` (fewer redraws; checksums match).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
