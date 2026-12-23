@@ -262,6 +262,8 @@
   window.addEventListener("pointermove", function (event) {
     var previous = pointers[event.pointerId];
     if (!previous) { return; }
+    // The page can miss a release (e.g. to a menu): stop dragging once no button is held.
+    if (event.pointerType === "mouse" && event.buttons === 0) { endPointer(event); return; }
     var current = { x: event.clientX, y: event.clientY };
     pointers[event.pointerId] = current;
     var list = pointerList(), sp = subplot();

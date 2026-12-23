@@ -11,7 +11,7 @@ deploy/food-housing.caddy, then checks, in each browser:
              Cyprus, eastern Turkey, North Cape and western Portugal
   clamp      scroll out 50x stays at World; no dragging at World scale;
              zoomed into the Balkans, Play, the slider and a right-button
-             drag keep the view;
+             drag keep the view; a missed button release ends the drag;
              dragging stays inside the bounds; Europe / World reset
   scroll     at World, scrolling down over the map scrolls the page; a scroll
              that zooms out to World does not run on into the page
@@ -396,6 +396,21 @@ def test_clamp(page):
     settle(page)
     check("zoomed: dragging with the right button does not pan", same_view(view(page), zoomed), str(view(page)))
     page.keyboard.press("Escape")             # close a context menu, if the browser opened one
+
+    # The page can miss a release (e.g. to a menu). Simulate it: the next
+    # pointerup is stopped before the map's own code sees it.
+    page.evaluate("""window.addEventListener('pointerup',
+        function (e) { e.stopImmediatePropagation(); }, { capture: true, once: true })""")
+    page.mouse.move(*middle)
+    page.mouse.down()
+    page.mouse.move(middle[0] + 40, middle[1] + 20, steps=4)
+    page.mouse.up()
+    settle(page)
+    dragged = view(page)
+    page.mouse.move(middle[0] + 200, middle[1] + 80, steps=8)
+    settle(page)
+    check("zoomed: after a missed release, the map does not follow the mouse",
+          not same_view(dragged, zoomed) and same_view(view(page), dragged), f"{dragged} -> {view(page)}")
 
     # Push against the bounds with many ordinary drags, all inside the
     # window (Firefox delivers no mouse events once the pointer leaves it).
