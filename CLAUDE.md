@@ -1,9 +1,13 @@
 # food-housing-spending-share
 
 Portfolio project (junior data analyst): share of household consumption spent on
-food (COICOP CP01) and housing & utilities (CP04) across OECD + European
-countries (~45), shown as a Plotly choropleth with green/yellow/red tiers and a
-year slider. Benchmarked against fixed thresholds, not each country's own past.
+food (COICOP CP01) and housing & utilities (CP04) in 49 OECD and European
+countries (37 from Eurostat, 12 from the OECD; 48 on the map, because the map
+outlines have no Kosovo). Shown as a Plotly choropleth with a year slider
+(1995-2024) and three blue tiers: lower (under 35%), moderate (35-45%), higher
+(45% or more). Benchmarked against fixed thresholds, not each country's own past.
+
+Live: https://food-housing-spending-share.oganbayril.com
 
 ## Decisions made (2026-10-04)
 
@@ -12,21 +16,21 @@ year slider. Benchmarked against fixed thresholds, not each country's own past.
   *consumption spending*; "essential" overclaims since health/education/transport
   are excluded on purpose.
 - **Label CP04 "housing & utilities", never "rent".** It includes imputed rent
-  of owner-occupiers (to verify in DATA_NOTES.md).
+  of owner-occupiers (verified: DATA_NOTES D4, L1).
 - **Not about** inflation accuracy or government transparency. README only says
   figures are official statistics.
 - **Out of scope on purpose:** healthcare, education, wage-based measures.
 - **Processed data is committed to git** (so viewers see results without running
   anything); `data/raw/` is gitignored (re-downloadable).
-- **Dashboard = static site.** Python builds one self-contained Plotly HTML
-  (slider runs client-side) + the processed CSV as a download. Served by Caddy
-  `file_server` on the user's Hetzner VPS under a DuckDNS subdomain. No FastAPI,
-  no Dash, no Streamlit. Why: data is small, static and updated annually, so no
-  server process is needed (nothing to sleep or crash).
-  - Deploy caveat: `germany-real-estate-api/deploy/setup.sh` overwrites
-    `/etc/caddy/Caddyfile` with a single-site template. At deploy time, switch to
-    a main Caddyfile that imports per-site files so the two projects don't clobber
-    each other.
+- **Dashboard = static site.** Python builds one Plotly page, `site/index.html`
+  (slider runs client-side). Next to it: the processed CSV as a download, the
+  fonts and the map outlines, all self-hosted (no third-party requests). Served by
+  Caddy `file_server` on the user's Hetzner VPS at the oganbayril.com subdomain
+  above; the old DuckDNS address only redirects there. No FastAPI, no Dash, no
+  Streamlit. Why: data is small, static and updated annually, so no server process
+  is needed (nothing to sleep or crash).
+  - Each site on the server has its own Caddy file, added with `add-site` from the
+    vps-infra repo, so the projects can't overwrite each other's configuration.
 - **Tooling:** Python 3.13, uv (pyproject.toml) plus a requirements.txt for
   readers. pandas, plotly, requests. Branch `main`.
 
@@ -38,7 +42,8 @@ year slider. Benchmarked against fixed thresholds, not each country's own past.
 - OECD national accounts, household spending by COICOP (non-EU OECD members;
   dataset codes likely changed with the OECD Data Explorer move)
 - Eurostat `ilc_lvho07a`: housing cost overburden rate (validation of tiers)
-- Eurostat `ilc_lvho02`: owner/tenant distribution (hover context)
+- Eurostat `ilc_lvho02`: owner/tenant distribution (only for the imputed rent
+  check, `src/investigate_imputed_rent.py`; not on the map)
 
 Verified 2026-10-04: all three Eurostat datasets exist as expected
 (`nama_10_co3_p3` also publishes `PC_TOT`, used as a cross-check only). OECD
