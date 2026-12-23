@@ -229,7 +229,8 @@ def essentials_version_overlap():
     overlap["essentials_share_1999"] = overlap["food_share_1999"] + overlap["housing_share_1999"]
     overlap["essentials_share_2018"] = overlap["food_share_2018"] + overlap["housing_share_2018"]
     overlap["essentials_gap"] = overlap["essentials_share_2018"] - overlap["essentials_share_1999"]
-    return overlap
+    # Only country-years with a share in both versions count as overlapping.
+    return overlap.dropna(subset=["essentials_gap"])
 
 
 def uk_source_gap():

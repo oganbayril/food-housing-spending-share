@@ -104,10 +104,12 @@ def compute_shares(data, source, iso3_lookup):
     published = published.rename(columns={"value": "eurostat_pc_tot"})
 
     result = build_grid(data)
-    result = result.merge(spending, on=keys + ["coicop"], how="left")
-    result = result.merge(totals, on=keys, how="left")
-    result = result.merge(imputed, on=keys, how="left")
-    result = result.merge(published, on=keys + ["coicop"], how="left")
+    # validate: stop if the source sent the same observation twice. A duplicate
+    # would add extra rows here and be counted twice in the essentials sum.
+    result = result.merge(spending, on=keys + ["coicop"], how="left", validate="many_to_one")
+    result = result.merge(totals, on=keys, how="left", validate="many_to_one")
+    result = result.merge(imputed, on=keys, how="left", validate="many_to_one")
+    result = result.merge(published, on=keys + ["coicop"], how="left", validate="many_to_one")
 
     result["source"] = source
     result["iso3"] = result["country_code"].map(iso3_lookup)

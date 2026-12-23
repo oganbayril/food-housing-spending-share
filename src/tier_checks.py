@@ -41,7 +41,9 @@ def find_tier_disagreements(overlap, measure, thresholds):
     column_1999 = f"{measure}_share_1999"
     column_2018 = f"{measure}_share_2018"
 
-    result = overlap[["geo", "year", column_1999, column_2018]].copy()
+    result = overlap[["geo", "year", column_1999, column_2018]]
+    # A missing share has no tier, so it cannot disagree with anything.
+    result = result.dropna(subset=[column_1999, column_2018]).copy()
     result["tier_1999"] = result[column_1999].apply(assign_tier, args=(thresholds,))
     result["tier_2018"] = result[column_2018].apply(assign_tier, args=(thresholds,))
     return result[result["tier_1999"] != result["tier_2018"]]

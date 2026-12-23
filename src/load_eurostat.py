@@ -62,6 +62,19 @@ def download_version(version):
     return raw
 
 
+def check_country_codes(data):
+    """Stop if Eurostat sends a code we do not know (a new country or aggregate).
+
+    Without an ISO-3 code its rows would drop out of the map without a word.
+    """
+    unknown = sorted(set(data["country_code"]) - set(EUROSTAT_TO_ISO3))
+    if unknown:
+        raise ValueError(
+            f"Unknown Eurostat codes {unknown}: add them to EUROSTAT_TO_ISO3 (a country) "
+            f"or EUROSTAT_AGGREGATES (not a country) in country_codes.py"
+        )
+
+
 def choose_versions(raw_2018, raw_1999):
     """Return {country_code: version}, one version per country.
 
@@ -104,9 +117,6 @@ def report(result, choice):
                 countries.append(country)
         print(f"  {version}: {', '.join(countries)}")
 
-    unmapped = result.loc[result["iso3"].isna(), "country_code"].unique()
-    print(f"\nCountry codes without an ISO-3 mapping: {list(unmapped)}")
-
     # Anything beyond rounding means our method and Eurostat's disagree.
     # Eurostat rounds PC_TOT to one decimal, so up to 0.05 is rounding.
     compared = result.dropna(subset=["diff_vs_eurostat"])
@@ -128,6 +138,7 @@ def main():
 
     choice = choose_versions(raw_2018, raw_1999)
     data = keep_chosen_version(raw_2018, raw_1999, choice)
+    check_country_codes(data)
     result = compute_shares(data, "Eurostat", EUROSTAT_TO_ISO3)
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)

@@ -11,9 +11,10 @@ import pytest
 
 import sources
 from build_map import share_text, tier_index
-from load_eurostat import choose_versions
+from combine_sources import combine
+from load_eurostat import check_country_codes, choose_versions
 from shares import compute_shares
-from tier_checks import assign_tier
+from tier_checks import assign_tier, find_tier_disagreements
 
 
 def raw_rows(country, year, amounts, version="2018"):
@@ -53,6 +54,21 @@ def test_share_on_a_threshold_moves_up_a_tier(share, tier):
 
 def test_missing_share_has_no_tier():
     assert assign_tier(float("nan"), [35, 45]) is None
+
+
+def test_missing_shares_are_not_a_tier_change():
+    """Only country-years with a share in BOTH versions can disagree."""
+    missing = float("nan")
+    overlap = pd.DataFrame(
+        {
+            "geo": ["same", "changed", "both missing", "one missing"],
+            "year": [2020, 2020, 2020, 2020],
+            "essentials_share_1999": [36, 34, missing, missing],
+            "essentials_share_2018": [37, 36, missing, 36],
+        }
+    )
+    result = find_tier_disagreements(overlap, "essentials", [35, 45])
+    assert result["geo"].tolist() == ["changed"]
 
 
 # --- shares ---------------------------------------------------------------------
@@ -100,6 +116,48 @@ def test_romania_frozen_years_have_amounts_but_no_share():
     measured = share_row(result, 2010, "CP04")
     assert not measured["frozen_back_data"]
     assert measured["essentials_share"] == pytest.approx(40)
+
+
+@pytest.mark.parametrize("repeated", ["TOTAL", "CP01", "CP04", "CP042"])
+def test_duplicate_observations_stop_the_calculation(repeated):
+    """A value sent twice would otherwise be counted twice."""
+    amounts = {"TOTAL": 200, "CP01": 30, "CP04": 50, "CP042": 20}
+    rows = raw_rows("DE", 2020, amounts) + raw_rows("DE", 2020, {repeated: amounts[repeated]})
+    with pytest.raises(pd.errors.MergeError):
+        compute_shares(pd.DataFrame(rows), "Eurostat", {"DE": "DEU"})
+
+
+# --- country codes and sources ----------------------------------------------------
+
+def test_unknown_country_code_stops_the_loader():
+    data = pd.DataFrame(raw_rows("DE", 2022, {"TOTAL": 100}) + raw_rows("ZZ", 2022, {"TOTAL": 100}))
+    with pytest.raises(ValueError, match="ZZ"):
+        check_country_codes(data)
+
+
+def test_known_country_codes_pass():
+    check_country_codes(pd.DataFrame(raw_rows("EL", 2022, {"TOTAL": 100})))
+
+
+def processed_rows(source, countries):
+    """The columns combine() needs, one row per country."""
+    return pd.DataFrame({"source": source, "iso3": countries, "year": 2022, "coicop": "CP01"})
+
+
+def test_uk_comes_from_the_oecd_only():
+    combined = combine(processed_rows("Eurostat", ["DEU", "GBR"]), processed_rows("OECD", ["GBR", "USA"]))
+    assert dict(zip(combined["iso3"], combined["source"])) == {"DEU": "Eurostat", "GBR": "OECD", "USA": "OECD"}
+
+
+def test_country_moved_to_the_oecd_must_be_in_the_oecd_data():
+    """Otherwise it would be dropped from Eurostat and be in neither source."""
+    with pytest.raises(ValueError, match="GBR"):
+        combine(processed_rows("Eurostat", ["DEU", "GBR"]), processed_rows("OECD", ["USA"]))
+
+
+def test_country_in_both_sources_stops_the_script():
+    with pytest.raises(ValueError, match="DEU"):
+        combine(processed_rows("Eurostat", ["DEU"]), processed_rows("OECD", ["DEU", "GBR"]))
 
 
 # --- COICOP version choice --------------------------------------------------------
