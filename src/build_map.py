@@ -335,12 +335,36 @@ def share_text(share):
     return f"{share:.1f}%"
 
 
+def country_notes(food, housing):
+    """What a reader should know about one country-year, only what applies:
+    flags, near a tier line, tourism, COICOP version gaps, Kosovo's shape.
+    Used by both the hover and the table."""
+    notes = []
+    if pd.notna(food["essentials_share"]):
+        flags = flag_words(food, housing)
+        if flags:
+            notes.append(", ".join(flags))
+        if food["near_tier_boundary"]:
+            line = nearest_threshold(food["essentials_share"])
+            notes.append(f"Within {NEAR_BOUNDARY_MARGIN:g} pt of the {line}% tier line")
+        if food["high_tourism"]:
+            notes.append("Tourist spending lowers these shares")
+        for row, label in [(food, "Food"), (housing, "Housing")]:
+            if pd.notna(row["large_version_gap_pts"]):
+                notes.append(
+                    f"{label}: COICOP versions differ by up to "
+                    f"{row['large_version_gap_pts']:.1f} pts (measured up to 2022)"
+                )
+    if food["iso3"] == "SRB":
+        notes.append("Map: this shape includes Kosovo (not shown separately)")
+    return notes
+
+
 def build_hover(food, housing, name):
     """Hover text for one country-year, as HTML lines.
 
     Always: country and year, short tier, essentials with food and housing,
-    the imputed-rent sub-line, one short source line. Only when they apply:
-    flags, near a tier line, tourism, the COICOP version-gap footnote.
+    the imputed-rent sub-line, one short source line. Then country_notes().
     """
     year = int(food["year"])
     lines = [f"<b>{name}</b>, {year}"]
@@ -365,25 +389,23 @@ def build_hover(food, housing, name):
         else:
             lines.append(f"{indent}imputed rent not published")
         lines.append(f"{food['source']}, COICOP {int(food['coicop_version'])}")
+    return "<br>".join(lines + country_notes(food, housing))
 
-        flags = flag_words(food, housing)
-        if flags:
-            lines.append(", ".join(flags))
-        if food["near_tier_boundary"]:
-            line = nearest_threshold(food["essentials_share"])
-            lines.append(f"Within {NEAR_BOUNDARY_MARGIN:g} pt of the {line}% tier line")
-        if food["high_tourism"]:
-            lines.append("Tourist spending lowers these shares")
-        for row, label in [(food, "Food"), (housing, "Housing")]:
-            if pd.notna(row["large_version_gap_pts"]):
-                lines.append(
-                    f"{label}: COICOP versions differ by up to "
-                    f"{row['large_version_gap_pts']:.1f} pts (measured up to 2022)"
-                )
 
-    if food["iso3"] == "SRB":
-        lines.append("Map: this shape includes Kosovo (not shown separately)")
-    return "<br>".join(lines)
+def table_cells(food, housing):
+    """One country's cells in the HTML table: the same numbers as its hover."""
+    index = tier_index(food["essentials_share"])
+    if index == 3:
+        return [NO_DATA, "", "", "", "", ""]
+    imputed = housing["imputed_rent_share_pct"]
+    return [
+        share_text(food["essentials_share"]),
+        TIER_SHORT[index],
+        f"{food['share_pct']:.1f}%",
+        f"{housing['share_pct']:.1f}%",
+        f"{imputed:.1f}%" if pd.notna(imputed) else "not published",
+        f"{food['source']}, COICOP {int(food['coicop_version'])}",
+    ]
 
 
 def country_year_table():
@@ -404,9 +426,35 @@ def country_year_table():
                 "year": int(year),
                 "tier": TIER_ORDER[index],
                 "hover": build_hover(food, housing, ISO3_NAMES[iso3]),
+                "cells": table_cells(food, housing),
+                "notes": country_notes(food, housing),
             }
         )
     return pd.DataFrame(rows)
+
+
+def values_table(table):
+    """The opening year as an HTML table, for keyboard and screen-reader users:
+    the map's numbers are otherwise only in its hover. Alphabetical, because
+    neighbours in a ranking are often too close to call different."""
+    in_year = table[table["year"] == MAP_DEFAULT_YEAR]
+    in_year = in_year.assign(name=in_year["iso3"].map(ISO3_NAMES)).sort_values("name")
+    rows = []
+    for _, country in in_year.iterrows():
+        notes = list(country["notes"])
+        if country["tier"] == NO_DATA:
+            known = table[(table["iso3"] == country["iso3"]) & (table["tier"] != NO_DATA)]
+            if len(known) > 0:
+                notes.insert(0, f"Latest year with data: {known['year'].max()}")
+        cells = country["cells"] + ["; ".join(notes)]
+        rows.append(f'<tr><th scope="row">{html.escape(country["name"])}</th>'
+                    + "".join(f"<td>{html.escape(cell)}</td>" for cell in cells) + "</tr>")
+    headers = ["Country", "Essentials share", "Tier", "Food", "Housing &amp; utilities",
+               "of which imputed rent", "Source", "Notes"]
+    header_row = "".join(f'<th scope="col">{header}</th>' for header in headers)
+    return (f"<table>\n<caption>Food, housing and utilities as a % of household consumption "
+            f"spending, {MAP_DEFAULT_YEAR}</caption>\n<thead><tr>{header_row}</tr></thead>\n<tbody>\n"
+            + "\n".join(rows) + "\n</tbody>\n</table>")
 
 
 # --- figure --------------------------------------------------------------------
@@ -767,7 +815,8 @@ def page_html(fig, table, og_version):
 food &amp; non-alcoholic beverages plus housing &amp; utilities (incl. imputed rent), as a % of
 total household consumption spending. Fixed thresholds, the same for every country and year:
 <strong>lower</strong> below {LOW}%, <strong>moderate</strong> {LOW}% to {HIGH}%,
-<strong>higher</strong> {HIGH}% or more. A share of spending, not of income.</p>
+<strong>higher</strong> {HIGH}% or more. A share of spending, not of income.
+The {MAP_DEFAULT_YEAR} values are also in <a href="#table">a table below the map</a>.</p>
 <div class="map-tools">
   <div class="segmented" role="group" aria-label="Map view">
     <button type="button" data-view="world" aria-pressed="true">World</button>
@@ -782,6 +831,14 @@ total household consumption spending. Fixed thresholds, the same for every count
 <script>{plotly_bundle()}</script>
 {figure_html}
 </div>
+<h2 id="table">{MAP_DEFAULT_YEAR} values as a table</h2>
+<details class="data-table">
+<summary>All {len(latest)} countries</summary>
+<div class="table-scroll" role="region" aria-label="Table of the {MAP_DEFAULT_YEAR} values" tabindex="0">
+{values_table(table)}
+</div>
+</details>
+<h2>How to read it</h2>
 <ul>
   <li>Official statistics from Eurostat and the OECD.
       <a href="shares.csv" download>Download the data (CSV)</a>.

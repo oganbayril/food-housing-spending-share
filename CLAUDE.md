@@ -126,6 +126,9 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   button held. 27 unit, 232 browser checks. Uploaded index.html with `deploy/upload.sh`; checksums
   match, live page checked in Edge and Firefox. A full build can change a few hundred pixels in the
   PNGs (rendering noise): keep the committed ones if nothing in the map changed.
+- [x] Values table (2026-12-23): the 2024 values as an HTML table under the map, for keyboard and
+  screen-reader users (`values_table()`; its notes and the hover's come from `country_notes()`).
+  28 unit, 240 browser checks.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).

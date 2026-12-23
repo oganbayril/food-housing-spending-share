@@ -6,11 +6,13 @@ Run from the project root:
     uv run pytest
 """
 
+import html
+
 import pandas as pd
 import pytest
 
 import sources
-from build_map import share_text, tier_index
+from build_map import MAP_DEFAULT_YEAR, country_year_table, share_text, tier_index, values_table
 from combine_sources import combine
 from load_eurostat import check_country_codes, choose_versions
 from shares import compute_shares
@@ -234,3 +236,23 @@ def test_worldbank_downloads_do_not_overwrite_each_other(monkeypatch, tmp_path):
     data = sources.download_worldbank("GDP", "gdp", 2015, 2024)
     assert sorted(path.name for path in tmp_path.iterdir()) == ["gdp_1995_2024.json", "gdp_2015_2024.json"]
     assert data.to_dict("records") == [{"iso3": "DEU", "year": 2020, "value": 1.5}]
+
+
+# --- the table under the map -------------------------------------------------------
+
+def test_table_shows_the_same_values_as_the_hover():
+    table = country_year_table()
+    in_year = table[table["year"] == MAP_DEFAULT_YEAR]
+    page_table = html.unescape(values_table(table))
+    assert page_table.count('<th scope="row">') == len(in_year)
+    for _, country in in_year.iterrows():
+        essentials, tier, food, housing, imputed, source = country["cells"]
+        assert "<td>" + "</td><td>".join(country["cells"]) + "</td>" in page_table
+        if essentials == "No data":
+            assert "No data" in country["hover"]
+        else:
+            assert f"Essentials {essentials} (food {food}, housing {housing})" in country["hover"]
+            assert f"imputed rent {imputed}" in country["hover"]
+            assert tier in country["hover"] and source in country["hover"]
+        for note in country["notes"]:
+            assert note in country["hover"] and note in page_table

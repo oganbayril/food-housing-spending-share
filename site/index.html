@@ -75,6 +75,26 @@ strong { color: var(--text); font-weight: 600; }
 .map-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
              margin: 0.25rem 0; }
 .year-note { min-height: 1.4em; font-size: 0.9rem; color: var(--text-2); margin: 0; flex: 1 1 16rem; }
+h2 { font: 600 1.5rem/1.2 "Fraunces", "Fraunces Fallback", Georgia, serif; letter-spacing: -.01em; color: var(--text);
+      margin: 2rem 0 0.5rem; }
+/* The values as a table, closed until asked for (same as typical-vs-average). */
+.data-table summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+                      border: 1px solid var(--text); font-weight: 500; font-size: 0.875rem;
+                      color: var(--text); cursor: pointer; }
+/* + when closed, - when open. The second line hides the sign from screen
+   readers, which announce open/closed themselves (older browsers skip it). */
+.data-table summary::before { content: "+"; content: "+" / ""; width: 1.2em; }
+.data-table[open] summary::before { content: "\2212"; content: "\2212" / ""; }
+.data-table summary:hover { background: var(--border); }
+.data-table summary:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent);
+                                                                  outline-offset: 2px; }
+.table-scroll { overflow-x: auto; margin-top: 0.75rem; }
+table { border-collapse: collapse; width: 100%; min-width: 56rem; font-size: 0.875rem; line-height: 1.4; }
+caption { text-align: left; color: var(--text-2); padding-bottom: 0.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0;
+         border-bottom: 1px solid var(--border); }
+th { color: var(--text); font-weight: 600; }
+thead th { border-bottom-color: var(--text); }
 ul { color: var(--body); font-size: 0.9375rem; padding-left: 1.2rem; }
 li { margin: 0.35rem 0; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }
@@ -105,7 +125,8 @@ a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 food &amp; non-alcoholic beverages plus housing &amp; utilities (incl. imputed rent), as a % of
 total household consumption spending. Fixed thresholds, the same for every country and year:
 <strong>lower</strong> below 35%, <strong>moderate</strong> 35% to 45%,
-<strong>higher</strong> 45% or more. A share of spending, not of income.</p>
+<strong>higher</strong> 45% or more. A share of spending, not of income.
+The 2024 values are also in <a href="#table">a table below the map</a>.</p>
 <div class="map-tools">
   <div class="segmented" role="group" aria-label="Map view">
     <button type="button" data-view="world" aria-pressed="true">World</button>
@@ -173,6 +194,67 @@ return Plotly;
                             window.mapDrawn = true; if (window.initMap) { window.initMap(); }
                         })                };            </script>        </div>
 </div>
+<h2 id="table">2024 values as a table</h2>
+<details class="data-table">
+<summary>All 48 countries</summary>
+<div class="table-scroll" role="region" aria-label="Table of the 2024 values" tabindex="0">
+<table>
+<caption>Food, housing and utilities as a % of household consumption spending, 2024</caption>
+<thead><tr><th scope="col">Country</th><th scope="col">Essentials share</th><th scope="col">Tier</th><th scope="col">Food</th><th scope="col">Housing &amp; utilities</th><th scope="col">of which imputed rent</th><th scope="col">Source</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">Albania</th><td>38.1%</td><td>Moderate (35-45%)</td><td>27.3%</td><td>10.8%</td><td>5.7%</td><td>Eurostat, COICOP 1999</td><td>Provisional</td></tr>
+<tr><th scope="row">Australia</th><td>33.9%</td><td>Lower (below 35%)</td><td>9.6%</td><td>24.3%</td><td>16.3%</td><td>OECD, COICOP 1999</td><td></td></tr>
+<tr><th scope="row">Austria</th><td>32.9%</td><td>Lower (below 35%)</td><td>10.2%</td><td>22.7%</td><td>10.7%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Belgium</th><td>35.2%</td><td>Moderate (35-45%)</td><td>11.0%</td><td>24.2%</td><td>12.1%</td><td>Eurostat, COICOP 2018</td><td>Provisional; Within 1 pt of the 35% tier line</td></tr>
+<tr><th scope="row">Bosnia and Herzegovina</th><td>42.3%</td><td>Moderate (35-45%)</td><td>29.0%</td><td>13.3%</td><td>5.5%</td><td>Eurostat, COICOP 2018</td><td>Food: COICOP versions differ by up to 4.2 pts (measured up to 2022)</td></tr>
+<tr><th scope="row">Bulgaria</th><td>36.8%</td><td>Moderate (35-45%)</td><td>20.1%</td><td>16.6%</td><td>8.9%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Canada</th><td>just under 35%</td><td>Lower (below 35%)</td><td>9.5%</td><td>25.5%</td><td>16.6%</td><td>OECD, COICOP 1999</td><td>Within 1 pt of the 35% tier line</td></tr>
+<tr><th scope="row">Chile</th><td>37.1%</td><td>Moderate (35-45%)</td><td>21.5%</td><td>15.6%</td><td>not published</td><td>OECD, COICOP 1999</td><td></td></tr>
+<tr><th scope="row">Colombia</th><td>36.6%</td><td>Moderate (35-45%)</td><td>22.6%</td><td>14.0%</td><td>not published</td><td>OECD, COICOP 1999</td><td>Provisional</td></tr>
+<tr><th scope="row">Costa Rica</th><td>No data</td><td></td><td></td><td></td><td></td><td></td><td>Latest year with data: 2021</td></tr>
+<tr><th scope="row">Croatia</th><td>32.0%</td><td>Lower (below 35%)</td><td>17.6%</td><td>14.4%</td><td>6.9%</td><td>Eurostat, COICOP 2018</td><td>Provisional; Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Cyprus</th><td>30.2%</td><td>Lower (below 35%)</td><td>12.5%</td><td>17.8%</td><td>11.4%</td><td>Eurostat, COICOP 2018</td><td>Provisional</td></tr>
+<tr><th scope="row">Czechia</th><td>45.7%</td><td>Higher (45%+)</td><td>13.8%</td><td>31.9%</td><td>18.7%</td><td>Eurostat, COICOP 2018</td><td>Within 1 pt of the 45% tier line; Housing: COICOP versions differ by up to 6.9 pts (measured up to 2022)</td></tr>
+<tr><th scope="row">Denmark</th><td>40.8%</td><td>Moderate (35-45%)</td><td>11.9%</td><td>28.9%</td><td>11.9%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Estonia</th><td>43.6%</td><td>Moderate (35-45%)</td><td>18.6%</td><td>25.0%</td><td>14.1%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Finland</th><td>41.9%</td><td>Moderate (35-45%)</td><td>12.5%</td><td>29.4%</td><td>17.3%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">France</th><td>39.6%</td><td>Moderate (35-45%)</td><td>12.2%</td><td>27.5%</td><td>14.3%</td><td>Eurostat, COICOP 2018</td><td>Provisional</td></tr>
+<tr><th scope="row">Germany</th><td>36.1%</td><td>Moderate (35-45%)</td><td>11.5%</td><td>24.6%</td><td>9.5%</td><td>Eurostat, COICOP 2018</td><td>Provisional</td></tr>
+<tr><th scope="row">Greece</th><td>37.6%</td><td>Moderate (35-45%)</td><td>15.8%</td><td>21.8%</td><td>12.6%</td><td>Eurostat, COICOP 2018</td><td>Provisional; Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Hungary</th><td>38.1%</td><td>Moderate (35-45%)</td><td>16.7%</td><td>21.4%</td><td>15.9%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Iceland</th><td>36.9%</td><td>Moderate (35-45%)</td><td>12.9%</td><td>23.9%</td><td>14.8%</td><td>Eurostat, COICOP 1999</td><td>Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Ireland</th><td>35.5%</td><td>Moderate (35-45%)</td><td>9.8%</td><td>25.7%</td><td>15.6%</td><td>Eurostat, COICOP 2018</td><td>Within 1 pt of the 35% tier line</td></tr>
+<tr><th scope="row">Israel</th><td>42.7%</td><td>Moderate (35-45%)</td><td>16.4%</td><td>26.3%</td><td>15.8%</td><td>OECD, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Italy</th><td>37.4%</td><td>Moderate (35-45%)</td><td>14.6%</td><td>22.7%</td><td>13.7%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Japan</th><td>43.0%</td><td>Moderate (35-45%)</td><td>16.3%</td><td>26.7%</td><td>17.6%</td><td>OECD, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Latvia</th><td>35.9%</td><td>Moderate (35-45%)</td><td>20.1%</td><td>15.8%</td><td>9.0%</td><td>Eurostat, COICOP 2018</td><td>Within 1 pt of the 35% tier line; Housing: COICOP versions differ by up to 6.2 pts (measured up to 2022)</td></tr>
+<tr><th scope="row">Lithuania</th><td>No data</td><td></td><td></td><td></td><td></td><td></td><td>Latest year with data: 2023</td></tr>
+<tr><th scope="row">Luxembourg</th><td>29.2%</td><td>Lower (below 35%)</td><td>9.3%</td><td>19.9%</td><td>10.7%</td><td>Eurostat, COICOP 2018</td><td>Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Malta</th><td>26.6%</td><td>Lower (below 35%)</td><td>11.6%</td><td>15.0%</td><td>6.7%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Mexico</th><td>40.6%</td><td>Moderate (35-45%)</td><td>25.2%</td><td>15.4%</td><td>8.6%</td><td>OECD, COICOP 1999</td><td>Provisional</td></tr>
+<tr><th scope="row">Montenegro</th><td>33.7%</td><td>Lower (below 35%)</td><td>22.8%</td><td>10.9%</td><td>5.9%</td><td>Eurostat, COICOP 2018</td><td>Food: COICOP versions differ by up to 6.3 pts (measured up to 2022)</td></tr>
+<tr><th scope="row">Netherlands</th><td>33.6%</td><td>Lower (below 35%)</td><td>11.5%</td><td>22.0%</td><td>11.4%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">New Zealand</th><td>38.5%</td><td>Moderate (35-45%)</td><td>12.2%</td><td>26.3%</td><td>not published</td><td>OECD, COICOP 1999</td><td>Provisional</td></tr>
+<tr><th scope="row">North Macedonia</th><td>No data</td><td></td><td></td><td></td><td></td><td></td><td>Latest year with data: 2023</td></tr>
+<tr><th scope="row">Norway</th><td>No data</td><td></td><td></td><td></td><td></td><td></td><td>Latest year with data: 2023</td></tr>
+<tr><th scope="row">Poland</th><td>38.5%</td><td>Moderate (35-45%)</td><td>18.0%</td><td>20.6%</td><td>4.4%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Portugal</th><td>34.2%</td><td>Lower (below 35%)</td><td>18.2%</td><td>16.0%</td><td>9.2%</td><td>Eurostat, COICOP 2018</td><td>Within 1 pt of the 35% tier line; Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Romania</th><td>50.2%</td><td>Higher (45%+)</td><td>23.1%</td><td>27.1%</td><td>11.6%</td><td>Eurostat, COICOP 2018</td><td>Provisional; Housing: COICOP versions differ by up to 7.6 pts (measured up to 2022)</td></tr>
+<tr><th scope="row">Serbia</th><td>41.8%</td><td>Moderate (35-45%)</td><td>23.6%</td><td>18.2%</td><td>9.3%</td><td>Eurostat, COICOP 2018</td><td>Provisional; Map: this shape includes Kosovo (not shown separately)</td></tr>
+<tr><th scope="row">Slovakia</th><td>47.4%</td><td>Higher (45%+)</td><td>19.7%</td><td>27.6%</td><td>15.4%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Slovenia</th><td>32.6%</td><td>Lower (below 35%)</td><td>14.6%</td><td>18.0%</td><td>9.5%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">South Korea</th><td>30.0%</td><td>Lower (below 35%)</td><td>12.7%</td><td>17.2%</td><td>not published</td><td>OECD, COICOP 2018</td><td>Provisional</td></tr>
+<tr><th scope="row">Spain</th><td>33.2%</td><td>Lower (below 35%)</td><td>12.4%</td><td>20.9%</td><td>12.0%</td><td>Eurostat, COICOP 2018</td><td>Tourist spending lowers these shares</td></tr>
+<tr><th scope="row">Sweden</th><td>37.8%</td><td>Moderate (35-45%)</td><td>12.9%</td><td>24.8%</td><td>14.1%</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">Switzerland</th><td>35.8%</td><td>Moderate (35-45%)</td><td>8.9%</td><td>27.0%</td><td>not published</td><td>Eurostat, COICOP 2018</td><td>Provisional; Within 1 pt of the 35% tier line</td></tr>
+<tr><th scope="row">Türkiye</th><td>36.8%</td><td>Moderate (35-45%)</td><td>21.6%</td><td>15.2%</td><td>not published</td><td>Eurostat, COICOP 2018</td><td></td></tr>
+<tr><th scope="row">United Kingdom</th><td>36.2%</td><td>Moderate (35-45%)</td><td>9.1%</td><td>27.1%</td><td>17.2%</td><td>OECD, COICOP 1999</td><td></td></tr>
+<tr><th scope="row">United States</th><td>25.4%</td><td>Lower (below 35%)</td><td>6.5%</td><td>18.9%</td><td>12.5%</td><td>OECD, COICOP 1999</td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<h2>How to read it</h2>
 <ul>
   <li>Official statistics from Eurostat and the OECD.
       <a href="shares.csv" download>Download the data (CSV)</a>.

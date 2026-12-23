@@ -26,6 +26,8 @@ deploy/food-housing.caddy, then checks, in each browser:
              at all; loading redraws it at most 3 times; the legend keeps its
              size through theme changes and a window resize and back
   hover      the live tooltip for Germany matches the page data
+  table      the values table can be reached and opened with the keyboard, has
+             every mapped country, and does not make the page scroll sideways
   preview    Open Graph / twitter / description tags with absolute https
              URLs, after the CSP meta; og-image.png is a 2400x1260 PNG
              (1200x630 at 2x) under 1 MB whose URL carries its content hash;
@@ -1115,6 +1117,32 @@ def test_redraws(browser):
         context.close()
 
 
+def test_table(browser):
+    """The values table: keyboard only, on a wide screen and on a phone."""
+    for width in (1280, 375):
+        context = browser.new_context(viewport={"width": width, "height": 900})
+        page = context.new_page()
+        page.goto(BASE + "/index.html")
+        wait_for_map(page)
+        reached = False
+        for _ in range(30):
+            page.keyboard.press("Tab")
+            if page.evaluate("document.activeElement.matches('.data-table summary')"):
+                reached = True
+                break
+        check(f"{width}px: Tab reaches the table's button", reached)
+        page.keyboard.press("Enter")
+        settle(page, 300)
+        result = page.evaluate("""() => ({
+            open: document.querySelector('.data-table').open,
+            rows: document.querySelectorAll('.data-table tbody tr').length,
+            mapped: document.querySelectorAll('#map .choroplethlocation').length,
+            fits: document.documentElement.scrollWidth <= innerWidth})""")
+        check(f"{width}px: Enter opens it, one row per mapped country, page not wider than the screen",
+              result["open"] and result["rows"] == result["mapped"] > 0 and result["fits"], str(result))
+        context.close()
+
+
 def test_hover(page):
     point = page.evaluate("""() => {
         for (const el of document.querySelectorAll('#map .choroplethlocation')) {
@@ -1232,6 +1260,7 @@ def main():
                 test_pinch(browser)
                 test_touch_tap(browser)
             test_layout(browser)
+            test_table(browser)
             test_themes(browser)
             test_redraws(browser)
             browser.close()

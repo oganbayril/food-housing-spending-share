@@ -41,6 +41,26 @@ strong { color: var(--text); font-weight: 600; }
 .map-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center;
              margin: 0.25rem 0; }
 .year-note { min-height: 1.4em; font-size: 0.9rem; color: var(--text-2); margin: 0; flex: 1 1 16rem; }
+h2 { font: 600 1.5rem/1.2 __SERIF__; letter-spacing: -.01em; color: var(--text);
+      margin: 2rem 0 0.5rem; }
+/* The values as a table, closed until asked for (same as typical-vs-average). */
+.data-table summary { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px;
+                      border: 1px solid var(--text); font-weight: 500; font-size: 0.875rem;
+                      color: var(--text); cursor: pointer; }
+/* + when closed, - when open. The second line hides the sign from screen
+   readers, which announce open/closed themselves (older browsers skip it). */
+.data-table summary::before { content: "+"; content: "+" / ""; width: 1.2em; }
+.data-table[open] summary::before { content: "\2212"; content: "\2212" / ""; }
+.data-table summary:hover { background: var(--border); }
+.data-table summary:focus-visible, .table-scroll:focus-visible { outline: 2px solid var(--accent);
+                                                                  outline-offset: 2px; }
+.table-scroll { overflow-x: auto; margin-top: 0.75rem; }
+table { border-collapse: collapse; width: 100%; min-width: 56rem; font-size: 0.875rem; line-height: 1.4; }
+caption { text-align: left; color: var(--text-2); padding-bottom: 0.5rem; }
+th, td { text-align: left; vertical-align: top; padding: 6px 12px 6px 0;
+         border-bottom: 1px solid var(--border); }
+th { color: var(--text); font-weight: 600; }
+thead th { border-bottom-color: var(--text); }
 ul { color: var(--body); font-size: 0.9375rem; padding-left: 1.2rem; }
 li { margin: 0.35rem 0; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: .18em; }
