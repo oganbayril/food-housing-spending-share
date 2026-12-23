@@ -107,7 +107,8 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   down over the map scrolls the page; map outlines self-hosted (`site/topojson/`, CSP connect-src
   'self', no third-party requests); map-only Plotly bundle (`src/page/plotly-geo-<version>.min.js`,
   must match the Python plotly version), page 1.5 -> 0.5 MB gzipped. 27 unit, 214 browser checks.
-- [ ] Upload site/topojson/ FIRST (dir 755, file 644), then site/index.html.
+- [x] Uploaded site/topojson/ (dir 755, file 644), then index.html, 2026-12-23; checksums match, no reload,
+  live page checked in Edge and Firefox. Any later upload to a new server: topojson/ first.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
