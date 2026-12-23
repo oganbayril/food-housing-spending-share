@@ -310,6 +310,19 @@ def nearest_threshold(share):
     return closest
 
 
+def share_text(share):
+    """The essentials share for the hover, with one decimal.
+
+    A share just below a threshold can round up to it: Canada 2024 is 34.998%,
+    which would read "35.0%" next to "Lower (below 35%)". Say "just under"
+    instead, so the number and the tier never contradict each other.
+    """
+    for threshold in TIER_THRESHOLDS:
+        if share < threshold and round(share, 1) >= threshold:
+            return f"just under {threshold}%"
+    return f"{share:.1f}%"
+
+
 def build_hover(food, housing, name):
     """Hover text for one country-year, as HTML lines.
 
@@ -331,7 +344,7 @@ def build_hover(food, housing, name):
         indent = "&nbsp;&nbsp;&nbsp;"
         lines.append(TIER_SHORT[index])
         lines.append(
-            f"Essentials {food['essentials_share']:.1f}% "
+            f"Essentials {share_text(food['essentials_share'])} "
             f"(food {food['share_pct']:.1f}%, housing {housing['share_pct']:.1f}%)"
         )
         if pd.notna(housing["imputed_rent_share_pct"]):
