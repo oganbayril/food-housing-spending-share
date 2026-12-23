@@ -197,7 +197,7 @@ def report_gdp(table):
     """Check 3: rank correlation with GDP per capita (PPP)."""
     print("\n" + "=" * 70)
     print("3. RANK CORRELATION WITH GDP PER CAPITA (World Bank NY.GDP.PCAP.PP.CD, PPP)")
-    gdp = download_worldbank("NY.GDP.PCAP.PP.CD", "worldbank_gdp_pc_ppp.json", FIRST_YEAR, MAP_LAST_YEAR)
+    gdp = download_worldbank("NY.GDP.PCAP.PP.CD", "worldbank_gdp_pc_ppp", FIRST_YEAR, MAP_LAST_YEAR)
     missing = sorted(set(table["iso3"]) - set(gdp.dropna(subset=["value"])["iso3"]))
     print(f"Countries without World Bank GDP data: {missing if missing else 'none'}")
     result = correlation_report(

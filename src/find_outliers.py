@@ -65,7 +65,7 @@ def caveats_by_country():
 
 def main():
     table = pd.read_csv(CHECKS_DIR / "essentials_by_country_year.csv")
-    gdp = download_worldbank("NY.GDP.PCAP.PP.CD", "worldbank_gdp_pc_ppp.json", RECENT_FROM, MAP_DEFAULT_YEAR)
+    gdp = download_worldbank("NY.GDP.PCAP.PP.CD", "worldbank_gdp_pc_ppp", RECENT_FROM, MAP_DEFAULT_YEAR)
     gdp = gdp.rename(columns={"value": "gdp_pc"}).dropna(subset=["gdp_pc"])
     table = table.merge(gdp, on=["iso3", "year"])
     table = table[table["year"] >= RECENT_FROM]

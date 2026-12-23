@@ -21,14 +21,16 @@ OECD_URL = "https://sdmx.oecd.org/public/rest/data"
 
 
 def _download(url, filename):
-    """Download a URL and save the response text to data/raw/<filename>."""
+    """Download a URL and save the response, byte for byte, to data/raw/<filename>."""
     print(f"Downloading {url}")
     response = requests.get(url, timeout=120)
     response.raise_for_status()
 
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     path = RAW_DIR / filename
-    path.write_text(response.text, encoding="utf-8")
+    # Bytes, not text: writing text on Windows would change the line endings,
+    # and the raw file would no longer be exactly what the source sent.
+    path.write_bytes(response.content)
     print(f"  saved to {path}")
     return path
 
@@ -65,8 +67,12 @@ def download_oecd(dataflow, key, filename, start_year=None, end_year=None):
     return pd.read_csv(path)
 
 
-def download_worldbank(indicator, filename, start_year, end_year):
+def download_worldbank(indicator, name, start_year, end_year):
     """Download a World Bank indicator for all countries as a DataFrame.
+
+    Saved as data/raw/<name>_<start_year>_<end_year>.json. The years are in the
+    filename because two scripts download the same indicator for different
+    years, and one must not overwrite the raw data of the other.
 
     The World Bank API returns JSON: [page info, list of observations]. One
     page of 20,000 rows is enough for all countries over ~30 years; the
@@ -76,7 +82,7 @@ def download_worldbank(indicator, filename, start_year, end_year):
         f"https://api.worldbank.org/v2/country/all/indicator/{indicator}"
         f"?format=json&per_page=20000&date={start_year}:{end_year}"
     )
-    path = _download(url, filename)
+    path = _download(url, f"{name}_{start_year}_{end_year}.json")
     page_info, observations = pd.read_json(path, typ="series")
     if page_info["pages"] != 1:
         raise ValueError("World Bank response has more than one page")
