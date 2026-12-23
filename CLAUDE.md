@@ -102,7 +102,7 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
 - [x] Edge cases (2026-12-23): the pipeline stops on an unknown Eurostat code, a duplicate
   observation, or a country moved to the OECD that the OECD lacks; missing shares are not a tier
   change; right-button drag no longer pans. Processed data unchanged; 27 unit, 202 browser checks.
-- [ ] Upload the rebuilt site/index.html (right-button fix; only that file changed).
+- [x] Uploaded the right-button fix 2026-12-23 (index.html only; checksums match, no reload).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
