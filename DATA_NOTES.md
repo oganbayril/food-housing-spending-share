@@ -70,8 +70,8 @@ the 1999 data ends.
 | Montenegro | food | 2006, 2007, 2009, 2011, 2012, 2014, 2019, 2023 | 6.29 (2006) |
 | Bosnia and Herzegovina | food | 2005, 2008, 2009 | 4.22 (2009) |
 
-Tier boundary check (`src/tier_checks.py`, ready to run once thresholds are
-set):
+Tier boundary check (`src/tier_checks.py`; rules fixed in D14, results in
+D15):
 1. Country-years in both versions whose 1999 and 2018 values fall in
    different tiers (direct test).
 2. Country-years with only one version that lie within the margin of a tier
@@ -102,8 +102,9 @@ because there is no residents-only breakdown by category, and adjusting would
 mix sources.
 
 ### D6. Provisional values and series breaks: shown, marked in the hover
-Values flagged `p` (provisional, 46 rows), `e` (estimated, 2) or `b` (break
-in series, 4: Austria 2022, Belgium 2009) are kept as published. The `flag`
+Values flagged `p` (provisional, 59 rows in `shares.csv`), `e` (estimated, 8:
+Albania 1995, Costa Rica 2022-2024) or `b` (break in series, 4: Austria 2022,
+Belgium 2009) are kept as published. The `flag`
 column carries the flag into the hover. A share takes the category's flag, or
 the total's flag if the category has none: the share is provisional if either
 part is.
@@ -117,15 +118,14 @@ Eurostat codes Greece `EL` and the UK `UK` (ISO: `GR`, `GB`). The OECD and
 Plotly use ISO-3 (`GRC`, `GBR`). A hand-written lookup in
 `src/country_codes.py` does the conversion (pycountry does not know
 `EL`/`UK`). Kosovo (`XK`) has no official ISO code; it is mapped to `XKX`
-(used by the EU and World Bank). Whether Plotly can draw it is still to be
-checked. EU and euro-area aggregates are excluded because they are not
+(used by the EU and World Bank). Plotly's map cannot draw it (L4). EU and euro-area aggregates are excluded because they are not
 countries.
 
 ### D8. Shares computed from current-price national-currency values
 `share = category (CP_MNAC) / TOTAL (CP_MNAC) * 100`, calendar years.
 Eurostat also publishes the share (`PC_TOT`), but the OECD data has no
 equivalent, so computing it ourselves keeps one method for all countries.
-Cross-check: 2,270 shares compared with `PC_TOT`, all within rounding except
+Cross-check: 2,272 shares compared with `PC_TOT`, all within rounding except
 Montenegro 2007 housing (11.850 vs 11.8, exactly on the rounding edge).
 
 ### D9. Missing values kept visible; time range 1995-2024, map opens on 2024
@@ -440,6 +440,49 @@ of cross-country differences in housing share (vs about 77% for food), so
   has data only from 2005, and it is outside the European focus where the
   rest of the analysis (overburden validation, tourism check) applies.
 
+### D19. The pipeline stops on data it cannot place, instead of warning
+*Added 2026-12-23. None of these cases exists in the current data; the
+processed files did not change.*
+
+- **Unknown Eurostat code** (a new country or aggregate): `load_eurostat.py`
+  stops. Before, the code was only printed, and the country would have been
+  missing from the map.
+- **Country assigned to the OECD but absent there**: `combine_sources.py`
+  stops. Otherwise it would be dropped from Eurostat and be in neither source.
+- **Same observation sent twice**: `shares.py` stops. A duplicate would be
+  counted twice in the essentials share.
+- **Share missing in one or both COICOP versions**: not counted as a tier
+  change (D15, Type 1), because a missing share has no tier.
+
+Why stop: a printed warning is easy to miss, and the result would be a wrong
+or missing country on a public map. Checked by the unit tests
+(`tests/unit/test_calculations.py`).
+
+### D20. Tooltip says "just under 35%" when rounding would cross a threshold
+*Added 2026-12-23.*
+
+Tiers use the unrounded share, but the tooltip shows one decimal. Six
+country-years are just below a threshold and would round up to it: BEL 2001
+(34.967), CAN 2024 (34.998), DEU 2010 (34.997), LVA 2019 (34.964), BIH 2000
+(44.953) and BIH 2009 (44.997). The tooltip read "Lower (below 35%)" next to
+"35.0%". It now says "just under 35%" (or 45%). Tiers and data are unchanged.
+In the lists in D15 and D16, Canada's "35.0" is this 34.998: lower tier.
+
+Why not more decimals: Canada would still read "35.00".
+
+### D21. Raw files are saved exactly as received
+*Added 2026-12-23.*
+
+- Downloads were saved as text, and on Windows that changed the line endings
+  of the CSV files. They are now saved byte for byte (`sources.py`). The values
+  were never affected: the processed files, recomputed from the old raw files,
+  are identical.
+- `analyze_essentials.py` (1995-2024) and `find_outliers.py` (2015-2024) saved
+  their World Bank download under one filename, so the second overwrote the
+  first. The years are now part of the filename.
+- Raw files downloaded before this date (October 2026) still have the changed
+  line endings until the next download.
+
 ## Missing values (both sources, 1995-2024)
 *Script: `src/check_missing_values.py`*
 
@@ -505,8 +548,8 @@ Safeguards (`src/build_map.py`):
 - Side effect found by the colour check: with Kosovo removed, 2018-2021 have
   no "No data" country. Every frame now carries all four tiers (an empty one
   where needed), otherwise the previous year's grey countries would have
-  stayed on screen. In those years the "No data" legend entry is hidden by
-  Plotly because it is empty.
+  stayed on screen. The legend entries are separate, permanent traces, so
+  "No data" stays in the legend in those years too.
 
 ### L3. Provisional and revised data
 Recent years are often provisional (D6), and the version comparison (D2) shows
