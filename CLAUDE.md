@@ -98,7 +98,7 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
 - [x] Review fixes (2026-12-23): tooltip says "just under 35%" when a share would round up to a
   threshold (Canada 2024); raw downloads saved as bytes; World Bank raw files carry their years;
   Playwright pinned in the dev group; unit tests in `tests/unit` (`uv run pytest`).
-- [ ] Upload the rebuilt site/index.html (only that file changed).
+- [x] Uploaded the rebuilt index.html 2026-12-23 (only that file changed; checksums match, no reload).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
