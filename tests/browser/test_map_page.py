@@ -10,7 +10,8 @@ deploy/food-housing.caddy, then checks, in each browser:
   views      World and Europe set the whole view; Europe shows Iceland,
              Cyprus, eastern Turkey, North Cape and western Portugal
   clamp      scroll out 50x stays at World; no dragging at World scale;
-             zoomed into the Balkans, Play and the slider keep the view;
+             zoomed into the Balkans, Play, the slider and a right-button
+             drag keep the view;
              dragging stays inside the bounds; Europe / World reset
   layout     view buttons, Play and theme toggle never overlap the Plotly
              toolbar at 375, 768 and 1280 px wide; map height is
@@ -376,6 +377,14 @@ def test_clamp(page):
     go_to_year_with_slider(page, 2001)
     check("slider scrub keeps the zoomed view", same_view(view(page), zoomed) and current_year(page) == 2001,
           f"{view(page)} year {current_year(page)}")
+
+    page.mouse.move(*middle)
+    page.mouse.down(button="right")
+    page.mouse.move(middle[0] + 150, middle[1] + 60, steps=8)
+    page.mouse.up(button="right")
+    settle(page)
+    check("zoomed: dragging with the right button does not pan", same_view(view(page), zoomed), str(view(page)))
+    page.keyboard.press("Escape")             # close a context menu, if the browser opened one
 
     # Push against the bounds with many ordinary drags, all inside the
     # window (Firefox delivers no mouse events once the pointer leaves it).

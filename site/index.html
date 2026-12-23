@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-tNzOJ4epn8JZXET29Rotbx7N5v6tT2OrAC1BSHJsEzE=' 'sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=' 'sha256-ZUyr/yDrRzjz+hqB7kUmUrNbWUsMZEiH5KYL2UKDT6I=' 'sha256-fNIjJOoD4CrbVep8uG1bjlax/faPsBNX5OJlX/HPYNk='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src https://cdn.plot.ly; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-tNzOJ4epn8JZXET29Rotbx7N5v6tT2OrAC1BSHJsEzE=' 'sha256-O24V1F27f8pb0glCkelh3cVHLNiHAJ5gCaVtq2aNch8=' 'sha256-ZUyr/yDrRzjz+hqB7kUmUrNbWUsMZEiH5KYL2UKDT6I=' 'sha256-v7+xbS+L3Lkp/z2sjomASk76h9INoLlnjZx++wUFoBU='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src https://cdn.plot.ly; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Food, Housing and Utilities Spending Share</title>
@@ -3984,6 +3984,9 @@ return Plotly;
   map.addEventListener("pointerdown", function (event) {
     if (!onMapArea(event)) { return; }
     event.stopPropagation();
+    // Only the left button (a finger or pen also reports 0) pans: a right-click
+    // belongs to the browser's context menu.
+    if (event.button !== 0) { return; }
     pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
     var list = pointerList();
     if (list.length === 2) {

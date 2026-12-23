@@ -838,6 +838,9 @@ PAGE_SCRIPT = """(function () {
   map.addEventListener("pointerdown", function (event) {
     if (!onMapArea(event)) { return; }
     event.stopPropagation();
+    // Only the left button (a finger or pen also reports 0) pans: a right-click
+    // belongs to the browser's context menu.
+    if (event.button !== 0) { return; }
     pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
     var list = pointerList();
     if (list.length === 2) {

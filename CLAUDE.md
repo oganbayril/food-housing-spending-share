@@ -99,6 +99,10 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   threshold (Canada 2024); raw downloads saved as bytes; World Bank raw files carry their years;
   Playwright pinned in the dev group; unit tests in `tests/unit` (`uv run pytest`).
 - [x] Uploaded the rebuilt index.html 2026-12-23 (only that file changed; checksums match, no reload).
+- [x] Edge cases (2026-12-23): the pipeline stops on an unknown Eurostat code, a duplicate
+  observation, or a country moved to the OECD that the OECD lacks; missing shares are not a tier
+  change; right-button drag no longer pans. Processed data unchanged; 27 unit, 202 browser checks.
+- [ ] Upload the rebuilt site/index.html (right-button fix; only that file changed).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
