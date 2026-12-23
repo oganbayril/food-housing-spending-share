@@ -1,0 +1,28 @@
+# Runs the unit tests on GitHub for every push and pull request.
+# The browser tests are not run here: they need Edge and Firefox and are run
+# locally before each upload (see README.md, "Reproduce").
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+# The job only reads the code.
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to exact commits, so they cannot change unnoticed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs uv; uv then installs the Python version in .python-version.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+
+      # --locked: use exactly the versions in uv.lock, and fail if it is out of date.
+      - run: uv run --locked pytest

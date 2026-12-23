@@ -1,5 +1,7 @@
 # food-housing-spending-share
 
+[![Tests](https://github.com/oganbayril/food-housing-spending-share/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/oganbayril/food-housing-spending-share/actions/workflows/tests.yml)
+
 How much of household spending goes to food, housing and utilities,
 across 49 OECD and European countries (48 on the map), 1995-2024.
 
@@ -189,6 +191,8 @@ with the production headers and drive Edge and Firefox; Firefox needs `uv run pl
 uv run pytest                                  # tiers, shares, version choice, hover text, raw downloads
 uv run python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, page scrolling, themes, phone taps, link preview
 ```
+
+GitHub runs the unit tests on every push (`.github/workflows/tests.yml`).
 
 To look at the page locally, serve the folder (opened as a plain file, the
 browser does not let it load the map outlines):
