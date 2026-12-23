@@ -3,8 +3,8 @@
 Serves site/ locally with the same response headers as
 deploy/food-housing.caddy, then checks, in each browser:
 
-  csp        0 CSP violations, 0 console errors, 0 failed requests across all
-             interactions; an unhashed extra script IS blocked (control);
+  csp        0 CSP violations, 0 console errors, 0 failed requests and 0
+             requests to other sites across all interactions; an unhashed extra script IS blocked (control);
              the CSP <meta> is the first element in <head>
   legend     4 legend entries in every one of the 30 years
   views      World and Europe set the whole view; Europe shows Iceland,
@@ -13,6 +13,8 @@ deploy/food-housing.caddy, then checks, in each browser:
              zoomed into the Balkans, Play, the slider and a right-button
              drag keep the view;
              dragging stays inside the bounds; Europe / World reset
+  scroll     at World, scrolling down over the map scrolls the page; a scroll
+             that zooms out to World does not run on into the page
   layout     view buttons, Play and theme toggle never overlap the Plotly
              toolbar at 375, 768 and 1280 px wide; map height is
              clamp(360px, 75vw, 620px); World and Europe framing at each width;
@@ -270,6 +272,9 @@ def test_csp_and_console(browser, scheme):
             if m.type in ("error", "warning") else None)
     page.on("pageerror", lambda e: problems.append(f"pageerror: {str(e)[:150]}"))
     page.on("response", lambda r: problems.append(f"HTTP {r.status} {r.url}") if r.status >= 400 else None)
+    elsewhere = []
+    page.on("request", lambda r: elsewhere.append(r.url[:100])
+            if not r.url.startswith((BASE, "blob:", "data:")) else None)
     page.goto(BASE + "/index.html")
     wait_for_map(page)
     first = page.evaluate("document.head.firstElementChild.outerHTML.slice(0, 50)")
@@ -300,6 +305,7 @@ def test_csp_and_console(browser, scheme):
     violations = page.evaluate("window.__csp")
     check(f"[{scheme}] 0 CSP violations", not violations, "; ".join(violations))
     check(f"[{scheme}] 0 console errors / failed requests", not problems, "; ".join(problems))
+    check(f"[{scheme}] 0 requests to other sites", not elsewhere, "; ".join(elsewhere))
     control = context.new_page()
     control.goto(BASE + "/tampered.html")
     control.wait_for_timeout(2500)
@@ -353,6 +359,8 @@ def test_clamp(page):
         page.wait_for_timeout(20)
     settle(page, 1000)
     check("scroll out 50x: stays at World", same_view(view(page), preset("world")), str(view(page)))
+    page.evaluate("window.scrollTo(0, 0)")    # at World the wheel scrolls the page
+    settle(page, 300)
 
     before = view(page)
     page.mouse.move(*middle)
@@ -719,6 +727,51 @@ def test_view_limits(browser, scheme):
     drag_and_wheel_checks(page, f"[{scheme}] after switching to {other}", zooms=(2, 8),
                           directions=("left", "down-right", "up"))
     check(f"[{scheme}] no page errors during the view checks", not errors, "; ".join(errors[:3]))
+    context.close()
+
+
+def test_page_scroll(browser):
+    """The wheel over the map: the page scrolls when the map has nothing to zoom."""
+    context = browser.new_context(viewport={"width": 1280, "height": 600})
+    page = context.new_page()
+    page.goto(BASE + "/index.html")
+    wait_for_map(page)
+
+    def scroll_y():
+        return page.evaluate("window.scrollY")
+
+    def mouse_to_map():
+        """The map centred in the window, the mouse in its middle."""
+        page.evaluate("document.getElementById('map').scrollIntoView({block: 'center'})")
+        settle(page, 600)
+        box = page.locator("#map .geo").first.bounding_box()
+        page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+
+    mouse_to_map()
+    before = scroll_y()
+    page.mouse.wheel(0, 150)
+    settle(page, 800)
+    check("World: scrolling down over the map scrolls the page, the map stays at World",
+          scroll_y() > before + 50 and same_view(view(page), preset("world")), f"scrollY {before} -> {scroll_y()}")
+
+    mouse_to_map()
+    before = scroll_y()
+    page.mouse.wheel(0, -300)
+    settle(page, 800)
+    check("World: scrolling up zooms the map in, the page stays",
+          view(page)["scale"] > 1.2 and scroll_y() == before, f"{view(page)}, scrollY {before} -> {scroll_y()}")
+    for _ in range(12):                       # one continuous scroll, well past World
+        page.mouse.wheel(0, 150)
+        page.wait_for_timeout(40)
+    settle(page, 100)
+    stopped = scroll_y()
+    check("a scroll that zooms out to World does not run on into the page",
+          stopped == before and same_view(view(page), preset("world")), f"scrollY {before} -> {stopped}, {view(page)}")
+    settle(page, 600)
+    page.mouse.wheel(0, 150)
+    settle(page, 800)
+    check("after a pause, scrolling down scrolls the page again", scroll_y() > before + 50,
+          f"scrollY {before} -> {scroll_y()}")
     context.close()
 
 
@@ -1104,6 +1157,7 @@ def main():
             context.close()
             for scheme in ("light", "dark"):
                 test_view_limits(browser, scheme)
+            test_page_scroll(browser)
             if name == "edge":
                 test_pinch(browser)
                 test_touch_tap(browser)

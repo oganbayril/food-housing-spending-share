@@ -103,6 +103,11 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   observation, or a country moved to the OECD that the OECD lacks; missing shares are not a tier
   change; right-button drag no longer pans. Processed data unchanged; 27 unit, 202 browser checks.
 - [x] Uploaded the right-button fix 2026-12-23 (index.html only; checksums match, no reload).
+- [x] Review suggestions (2026-12-23): page JS/CSS split out to `src/page/`; at World scale, scrolling
+  down over the map scrolls the page; map outlines self-hosted (`site/topojson/`, CSP connect-src
+  'self', no third-party requests); map-only Plotly bundle (`src/page/plotly-geo-<version>.min.js`,
+  must match the Python plotly version), page 1.5 -> 0.5 MB gzipped. 27 unit, 214 browser checks.
+- [ ] Upload site/topojson/ FIRST (dir 755, file 644), then site/index.html.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).

@@ -1,8 +1,10 @@
 """Build the map page: essentials share tiers by country, 1995-2024.
 
 Output:
-- site/index.html               standalone page (Plotly included; the map outlines
-                                are loaded from Plotly's CDN, so it needs internet)
+- site/index.html               the page, Plotly included (its map-only "geo" bundle)
+- site/topojson/world_50m.json  the map outlines, loaded by the page (a copy of
+                                https://cdn.plot.ly/un/world_50m.json; not written
+                                by this script)
 - site/shares.csv               the processed data, as a download
 - site/favicon.svg              small icon (avoids a favicon.ico 404)
 - site/fonts/                   self-hosted Inter and Fraunces (copied from the
@@ -57,6 +59,7 @@ import shutil
 
 import pandas as pd
 import plotly.graph_objects as go
+from plotly.offline import get_plotlyjs_version
 
 import data_palette
 import plotly_theme
@@ -248,6 +251,7 @@ PLOTLY_CONFIG = {
     "displaylogo": False,
     "scrollZoom": True,
     "responsive": True,
+    "topojsonURL": "topojson/",   # map outlines from our own site, not Plotly's CDN
     "modeBarButtonsToRemove": [
         "sendChartToCloud", "select2d", "lasso2d", "pan2d",
         "zoomInGeo", "zoomOutGeo", "hoverClosestGeo",
@@ -261,14 +265,14 @@ PLOTLY_CONFIG = {
 #   injects <style> elements at runtime (static page, no user input)
 # - images: same origin (favicon) and blob: (Plotly's PNG export)
 # - fonts: same origin (self-hosted Inter and Fraunces in site/fonts)
-# - connections: Plotly's CDN, which serves the map outlines
+# - connections: same origin (the map outlines in site/topojson)
 CSP_TEMPLATE = (
     "default-src 'none'; "
     "script-src {script_hashes}; "
     "style-src 'unsafe-inline'; "
     "img-src 'self' blob:; "
     "font-src 'self'; "
-    "connect-src https://cdn.plot.ly; "
+    "connect-src 'self'; "
     "base-uri 'none'; "
     "form-action 'none'"
 )
@@ -696,12 +700,30 @@ def share_tags(og_version):
     return "\n".join(lines)
 
 
+def plotly_bundle():
+    """Plotly's map-only ("geo") JavaScript bundle: about a third of the full one.
+
+    A copy of plotly-geo.min.js from the npm package plotly.js-geo-dist-min.
+    Its version must be the one the Python package builds figures for, so the
+    version is in the filename: after a Plotly update, the build stops here
+    until the matching file is added.
+    """
+    version = get_plotlyjs_version()
+    path = PAGE_DIR / f"plotly-geo-{version}.min.js"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} is missing: take package/plotly-geo.min.js from "
+            f"https://registry.npmjs.org/plotly.js-geo-dist-min/-/plotly.js-geo-dist-min-{version}.tgz"
+        )
+    return path.read_text(encoding="utf-8")
+
+
 def page_html(fig, table, og_version):
     """The page: header with theme toggle, caption, view buttons, map, notes."""
     # post_script runs once Plotly has finished drawing the map (including
     # loading the map outlines). Theming before that point gets overwritten.
     figure_html = fig.to_html(
-        include_plotlyjs=True,
+        include_plotlyjs=False,   # plotly_bundle() instead of the full library
         full_html=False,
         auto_play=False,
         div_id="map",
@@ -753,6 +775,7 @@ total household consumption spending. Fixed thresholds, the same for every count
   <p class="year-note" id="year-note" aria-live="polite"></p>
 </div>
 <div class="map-frame">
+<script>{plotly_bundle()}</script>
 {figure_html}
 </div>
 <ul>

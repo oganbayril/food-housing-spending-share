@@ -213,11 +213,13 @@ compare checksums; no Caddy reload is needed for static files:
 uv run python src/build_map.py
 uv run python tests/browser/test_map_page.py   # must be all PASS
 scp site/index.html site/shares.csv site/favicon.svg root@89.167.25.74:/srv/food-housing-share/
+# fonts/ and topojson/ only change with a redesign or a Plotly update
 # then the automated sha256sum diff, local vs. server
 ```
 
 ## Known follow-ups (not blocking)
 
-- The page loads the map outlines (`world_50m.json`) from Plotly's CDN at
-  view time. Self-hosting that file would remove the only third-party request.
+- Done 2026-12-23: the map outlines are self-hosted (`site/topojson/world_50m.json`),
+  so the page makes no third-party requests and the policy above now says
+  `connect-src 'self'`. Upload `topojson/` BEFORE an `index.html` that uses it.
 - titris is left as it is.

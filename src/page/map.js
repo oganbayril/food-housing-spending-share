@@ -189,15 +189,30 @@
     gestureTimer = window.setTimeout(function () { syncLayout(true); }, 250);
   }
 
-  // Wheel: handled here, never by Plotly. At World scale a zoom-out is
-  // refused before anything is drawn.
+  // Wheel: handled here, never by Plotly. At World scale there is nothing to
+  // zoom out to, so scrolling down moves the page instead of getting stuck on
+  // the map. Two exceptions keep that from being jumpy:
+  // - a scroll that has just zoomed the map out to World stops there; the
+  //   page moves only after a short pause (WHEEL_PAUSE_MS);
+  // - ctrl + wheel (also a trackpad pinch) never zooms the page from the map.
+  // A wheel event that cannot be cancelled belongs to a page scroll already
+  // under way that merely passes over the map: it is left alone.
+  var WHEEL_PAUSE_MS = 300;
+  var lastWheelZoom = -Infinity;
   map.addEventListener("wheel", function (event) {
     if (!onMapArea(event)) { return; }
-    event.preventDefault();
     event.stopPropagation();
+    if (!event.cancelable) { return; }
     var sp = subplot();
     var delta = event.deltaY * (event.deltaMode ? 120 : 1);   // same units as Plotly / d3
-    if (delta > 0 && atWorld(sp)) { return; }
+    if (delta > 0 && atWorld(sp)) {
+      var stillZooming = event.timeStamp - lastWheelZoom < WHEEL_PAUSE_MS;
+      if (stillZooming) { lastWheelZoom = event.timeStamp; }
+      if (stillZooming || event.ctrlKey) { event.preventDefault(); }
+      return;
+    }
+    event.preventDefault();
+    lastWheelZoom = event.timeStamp;
     zoomAt(framePoint(sp, event.clientX, event.clientY), Math.pow(2, -delta * WHEEL_RATE));
     scheduleGestureEnd();
   }, { capture: true, passive: false });
