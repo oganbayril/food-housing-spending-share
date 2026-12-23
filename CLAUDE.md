@@ -122,6 +122,10 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
 - [x] Uploads use the limited `food-housing` account: `bash deploy/upload.sh` (`--check` to list
   differences), never root. Set up with `deploy/setup_upload_account.sh`.
 - [x] Uploaded index.html 2026-12-23 with `deploy/upload.sh` (fewer redraws; checksums match).
+- [x] Missed mouse release (2026-12-23, 0fac862): the zoomed map no longer follows the mouse with no
+  button held. 27 unit, 232 browser checks. Uploaded index.html with `deploy/upload.sh`; checksums
+  match, live page checked in Edge and Firefox. A full build can change a few hundred pixels in the
+  PNGs (rendering noise): keep the committed ones if nothing in the map changed.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).
