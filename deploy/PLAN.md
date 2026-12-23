@@ -206,16 +206,22 @@ Rollback: `rm /etc/caddy/sites-enabled/food-housing.conf && systemctl reload cad
 ## Updating the site later
 
 The data changes about once a year. Rebuild locally (the CSP hashes are
-regenerated with the page), re-run the browser test, then copy the files and
-compare checksums; no Caddy reload is needed for static files:
+regenerated with the page), re-run the browser test, then upload; no Caddy
+reload is needed for static files:
 
 ```bash
 uv run python src/build_map.py
 uv run python tests/browser/test_map_page.py   # must be all PASS
-scp site/index.html site/shares.csv site/favicon.svg root@89.167.25.74:/srv/food-housing-share/
-# fonts/ and topojson/ only change with a redesign or a Plotly update
-# then the automated sha256sum diff, local vs. server
+bash deploy/upload.sh --check                  # lists the files that differ
+bash deploy/upload.sh                          # uploads them, compares checksums
 ```
+
+`upload.sh` logs in as `food-housing`, not root. That account (set up
+2026-12-23 with `deploy/setup_upload_account.sh`) owns
+`/srv/food-housing-share` and can only transfer files: no shell, no port
+forwarding, no write access to the other sites or to Caddy. Checked: each of
+those is refused. It uses the same SSH key as root on the owner's PC, so it
+protects against mistakes in an upload, not against a stolen key.
 
 ## Known follow-ups (not blocking)
 

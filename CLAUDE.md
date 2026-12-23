@@ -111,6 +111,12 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   live page checked in Edge and Firefox. Any later upload to a new server: topojson/ first.
 - [x] GitHub Actions runs the unit tests on every push (`.github/workflows/tests.yml`, 2026-12-23;
   actions pinned by commit). Browser tests stay local: run them before every upload.
+- [x] Last review ideas (2026-12-23): theme + legend changes in one redraw (load 5-7 -> 2-3, theme
+  click 3 -> 1), wide legend title fixed at 14 px; build runs `data_palette.check()`; year ranges
+  come from `decisions.py`. 27 unit, 230 browser checks.
+- [x] Uploads use the limited `food-housing` account: `bash deploy/upload.sh` (`--check` to list
+  differences), never root. Set up with `deploy/setup_upload_account.sh`.
+- [ ] Upload the rebuilt site/index.html (fewer redraws; only that file differs).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).

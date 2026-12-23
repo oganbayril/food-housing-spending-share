@@ -189,7 +189,7 @@ with the production headers and drive Edge and Firefox; Firefox needs `uv run pl
 
 ```bash
 uv run pytest                                  # tiers, shares, version choice, hover text, raw downloads
-uv run python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, page scrolling, themes, phone taps, link preview
+uv run python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, page scrolling, redraws, themes, phone taps, link preview
 ```
 
 GitHub runs the unit tests on every push (`.github/workflows/tests.yml`).
@@ -198,7 +198,8 @@ To look at the page locally, serve the folder (opened as a plain file, the
 browser does not let it load the map outlines):
 `uv run python -m http.server -d site`, then open http://localhost:8000.
 
-Deploying: copy `site/` to `/srv/food-housing-share` on the server. The Caddy site
+Deploying: `bash deploy/upload.sh` uploads the changed files in `site/` with a limited
+account and compares checksums (details in `deploy/PLAN.md`). The Caddy site
 is `deploy/food-housing.caddy`, installed with vps-infra's `add-site` (the command
 is in the file's header).
 
