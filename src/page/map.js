@@ -19,18 +19,37 @@
     if (choice === "light" || choice === "dark") { return choice; }
     return darkQuery.matches ? "dark" : "light";
   }
-  function applyTheme(choice) {
+  function applyTheme(choice, legend) {
     var mode = modeFor(choice);
     document.documentElement.setAttribute("data-theme", mode);
     document.documentElement.setAttribute("data-theme-choice", choice);
     document.querySelectorAll("[data-theme-button]").forEach(function (button) {
       button.setAttribute("aria-pressed", String(button.dataset.themeButton === choice));
     });
-    var theme = themes[mode];
-    // Frames carry no colours, so this one change holds for every year.
-    Plotly.restyle(map, { colorscale: theme.scales, "marker.line.color": theme.border }, [0, 1, 2, 3]);
-    Plotly.restyle(map, { "marker.color": theme.legendColors }, [4, 5, 6, 7]);
-    Plotly.relayout(map, theme.layout);
+    updateLook(mode, legend || look.legend);
+  }
+
+  // ---- colours and legend layout: one redraw ---------------------------------
+  // Every Plotly call redraws the whole map, so the theme and the legend layout
+  // are sent together in ONE Plotly.update, and only if something changed.
+  // `look` is what the map shows now; it starts as build_map.py draws it.
+  var legendLayouts = __LEGENDS__;
+  var look = { mode: "light", legend: "side" };
+  function updateLook(mode, legend) {
+    if (mode === look.mode && legend === look.legend) { return; }
+    look = { mode: mode, legend: legend };
+    var theme = themes[mode], chosen = legendLayouts[legend];
+    // One value per trace: 0-3 are the countries, 4-7 the legend entries.
+    // Plotly leaves a trace alone where the value is undefined. Frames carry
+    // no colours, so this one change holds for every year.
+    var skip = [undefined, undefined, undefined, undefined];
+    var border = [theme.border, theme.border, theme.border, theme.border];
+    Plotly.update(map, {
+      colorscale: theme.scales.concat(skip),
+      "marker.line.color": border.concat(skip),
+      "marker.color": skip.concat(theme.legendColors),
+      name: skip.concat(chosen.names)
+    }, Object.assign({}, theme.layout, chosen.layout), [0, 1, 2, 3, 4, 5, 6, 7]);
   }
 
   // ---- views: presets, zoom and pan -----------------------------------------
@@ -351,26 +370,18 @@
       button.setAttribute("aria-pressed", String(same));
     });
   }
-  map.on("plotly_relayout", function () {
-    if (!settling) { enforceLimits(); }
+  // plotly_update: a theme or legend change (updateLook).
+  ["plotly_relayout", "plotly_update"].forEach(function (name) {
+    map.on(name, function () { if (!settling) { enforceLimits(); } });
   });
 
   // ---- legend layout by map width ------------------------------------------
-  var legendLayouts = __LEGENDS__;
-  var legendMode = "side";
   function legendModeFor(width) {
     if (width >= 1000) { return "side"; }
     if (width >= 600) { return "top"; }
     return "compact";
   }
-  function fitLegend() {
-    var mode = legendModeFor(map.clientWidth);
-    if (mode === legendMode) { return; }
-    legendMode = mode;
-    var chosen = legendLayouts[mode];
-    Plotly.restyle(map, { name: chosen.names }, [4, 5, 6, 7]);
-    Plotly.relayout(map, chosen.layout);
-  }
+  function fitLegend() { updateLook(look.mode, legendModeFor(map.clientWidth)); }
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
@@ -433,8 +444,7 @@
   // last (Plotly drawing, or this script) starts it.
   window.initMap = function () {
     showYear(__DEFAULT_YEAR__);
-    applyTheme(storedChoice());
-    fitLegend();
+    applyTheme(storedChoice(), legendModeFor(map.clientWidth));
     markPreset();
     // Plotly sizes the legend and slider from the font on screen when it
     // draws. If the web fonts (Inter, Fraunces) arrive later, measure again.

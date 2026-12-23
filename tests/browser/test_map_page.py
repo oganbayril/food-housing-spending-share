@@ -22,6 +22,9 @@ deploy/food-housing.caddy, then checks, in each browser:
   theme      System (light and dark OS), Light, Dark: page, land, tiers
              and legend use that theme's colours after a year change, Play,
              Europe and World; the choice survives a reload
+  redraws    a theme change redraws the map once, choosing the current theme not
+             at all; loading redraws it at most 3 times; the legend keeps its
+             size through theme changes and a window resize and back
   hover      the live tooltip for Germany matches the page data
   preview    Open Graph / twitter / description tags with absolute https
              URLs, after the CSP meta; og-image.png is a 2400x1260 PNG
@@ -1045,6 +1048,58 @@ def test_themes(browser):
         context.close()
 
 
+COUNT_REDRAWS = """
+window.__redraws = 0;
+const redrawTimer = setInterval(function () {
+  const map = document.getElementById('map');
+  if (map && map.on) {
+    clearInterval(redrawTimer);
+    map.on('plotly_afterplot', function () { window.__redraws += 1; });
+  }
+}, 1);
+"""
+
+
+def legend_size(page):
+    """Width and height of the legend title and of the whole legend, in px."""
+    return page.evaluate("""() => ['.legendtitletext', '.legend'].flatMap(s => {
+        const b = document.querySelector('#map ' + s).getBoundingClientRect();
+        return [Math.round(b.width), Math.round(b.height)]; })""")
+
+
+def test_redraws(browser):
+    """Every redraw projects all country outlines again, so there should be few."""
+    for scheme, width in [("light", 1280), ("dark", 1280), ("light", 390), ("dark", 390)]:
+        context = browser.new_context(color_scheme=scheme, viewport={"width": width, "height": 900})
+        context.add_init_script(COUNT_REDRAWS)
+        page = context.new_page()
+        page.goto(BASE + "/index.html")
+        wait_for_map(page)
+        settle(page, 1000)
+        legend = [legend_size(page)]
+        counts = [page.evaluate("window.__redraws")]
+        other = "dark" if scheme == "light" else "light"
+        for button in (other, other):
+            before = page.evaluate("window.__redraws")
+            page.locator(f'[data-theme-button="{button}"]').click()
+            settle(page)
+            counts.append(page.evaluate("window.__redraws") - before)
+        legend.append(legend_size(page))
+        page.set_viewport_size({"width": 700, "height": 900})
+        settle(page, 1200)
+        page.set_viewport_size({"width": width, "height": 900})
+        settle(page, 1200)
+        legend.append(legend_size(page))
+        check(f"[{scheme}] {width}px: at most 3 redraws on load, 1 for a new theme, 0 for the same theme",
+              1 <= counts[0] <= 3 and counts[1:] == [1, 0], f"load, new, same: {counts}")
+        # Up to 6 px: Firefox measures the legend 4 px wider or narrower from one
+        # redraw to the next. A changed font size is far more (40 px).
+        same_size = all(abs(a - b) <= 6 for later in legend[1:] for a, b in zip(legend[0], later))
+        check(f"[{scheme}] {width}px: legend keeps its size after a theme change and a resize",
+              same_size, f"load, theme, resize: {legend}")
+        context.close()
+
+
 def test_hover(page):
     point = page.evaluate("""() => {
         for (const el of document.querySelectorAll('#map .choroplethlocation')) {
@@ -1163,6 +1218,7 @@ def main():
                 test_touch_tap(browser)
             test_layout(browser)
             test_themes(browser)
+            test_redraws(browser)
             browser.close()
     server.shutdown()
     failed = [name for name, ok in results if not ok]

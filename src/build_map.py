@@ -66,6 +66,7 @@ import plotly_theme
 from country_codes import ISO3_NAMES
 from decisions import (
     FIRST_YEAR,
+    FROZEN_BACK_DATA,
     MAP_DEFAULT_YEAR,
     MAP_LAST_YEAR,
     NEAR_BOUNDARY_MARGIN,
@@ -88,7 +89,7 @@ PORTFOLIO_URL = "https://oganbayril.com/projects"
 HEADLINE = "How much of household spending goes to food, housing and utilities"
 SHARE_DESCRIPTION = (
     "Food, housing and utilities as a share of household consumption spending in OECD and "
-    "European countries, 1995-2024, on an interactive map."
+    f"European countries, {FIRST_YEAR}-{MAP_LAST_YEAR}, on an interactive map."
 )
 OG_IMAGE = "og-image.png"
 OG_SIZE = (1200, 630)   # the size LinkedIn, WhatsApp, Telegram and X expect for a large card
@@ -131,7 +132,9 @@ LEGEND_LAYOUTS = {
                    "legend.xanchor": "left", "legend.yanchor": "bottom",
                    "legend.title.text": LEGEND_TITLE, "legend.title.side": "top",
                    "legend.entrywidthmode": "pixels", "legend.entrywidth": 0,
-                   "legend.font.size": 12, "legend.title.font.size": 12},
+                   # 14 px is what build_figure() gets from Plotly by default: the
+                   # legend must not change size when the page script sets this.
+                   "legend.font.size": 12, "legend.title.font.size": 14},
     },
     "top": {    # 600-999 px
         "names": TIER_ORDER,
@@ -345,7 +348,8 @@ def build_hover(food, housing, name):
 
     if index == 3:
         if food["frozen_back_data"]:
-            lines.append("No data (1995-2009 values were estimated with")
+            first, last = FROZEN_BACK_DATA[food["country_code"]]
+            lines.append(f"No data ({first}-{last} values were estimated with")
             lines.append("a fixed spending structure, so they are not shown)")
         else:
             lines.append("No data")
@@ -916,6 +920,9 @@ def save_og_image(fig, path):
 
 
 def main():
+    data_palette.check()   # stops if a colour has too little contrast
+    print("Contrast check: every tier and the no-data grey are at least 3:1 against land and page.")
+
     table = country_year_table()
     years = sorted(table["year"].unique())
     fig = build_figure(table)
