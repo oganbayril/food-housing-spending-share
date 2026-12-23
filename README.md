@@ -182,11 +182,12 @@ uv run python src/find_outliers.py
 uv run python src/build_map.py              # -> site/index.html, images/*.png
 ```
 
-Checks (the browser tests serve `site/` with the production headers and drive
-Edge and Firefox; Firefox needs `uv run --with playwright playwright install firefox` once):
+Checks (the unit tests cover the calculations; the browser tests serve `site/`
+with the production headers and drive Edge and Firefox; Firefox needs `uv run playwright install firefox` once):
 
 ```bash
-uv run --with playwright --with pillow python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, themes, phone taps, link preview
+uv run pytest                                  # tiers, shares, version choice, hover text, raw downloads
+uv run python tests/browser/test_map_page.py   # CSP, legend, views, zoom/pan limits, themes, phone taps, link preview
 ```
 
 Deploying: copy `site/` to `/srv/food-housing-share` on the server. The Caddy site

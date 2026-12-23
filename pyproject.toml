@@ -10,3 +10,15 @@ dependencies = [
     "plotly>=7.1.0",
     "requests>=2.34.2",
 ]
+
+[dependency-groups]
+dev = [
+    "pillow>=13.0.0",
+    "playwright==1.66.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+# Only the unit tests: tests/browser is a script with its own runner.
+testpaths = ["tests/unit"]
+pythonpath = ["src"]

@@ -95,6 +95,10 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
   index.html, favicon.svg, og-image.png, new fonts/ dir 755 + files 644, checksums match, no reload): `src/plotly_theme.py` (copied from typical-vs-average), all colours from
   `src/data_palette.py` (shared, never edit here; tiers = 5-step ramp steps 0/2/4),
   self-hosted fonts in `site/fonts`, "Part of oganbayril.com" footer.
+- [x] Review fixes (2026-12-23): tooltip says "just under 35%" when a share would round up to a
+  threshold (Canada 2024); raw downloads saved as bytes; World Bank raw files carry their years;
+  Playwright pinned in the dev group; unit tests in `tests/unit` (`uv run pytest`).
+- [ ] Upload the rebuilt site/index.html (only that file changed).
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).

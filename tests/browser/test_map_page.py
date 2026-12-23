@@ -29,8 +29,8 @@ deploy/food-housing.caddy, then checks, in each browser:
              closes it; a swipe at World scrolls the page; zoomed, a drag pans
 
 Run from the project root, after src/build_map.py:
-    uv run --with playwright --with pillow python tests/browser/test_map_page.py
-(Firefox needs Playwright's build once: uv run --with playwright playwright install firefox)
+    uv run python tests/browser/test_map_page.py
+(Firefox needs Playwright's build once: uv run playwright install firefox)
 """
 
 import hashlib
