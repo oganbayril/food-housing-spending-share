@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-PaCibpLOR9rSsYxufPUBgzWgA/UPX+QXEPUlCK9Xm3w=' 'sha256-/JY2gqX3RY1i14qGLqWgiPKBU5lqOpIV22S2n3qL9/w=' 'sha256-rvKe/5llGR5Nq+2FP8AlGVJ24HCJQEF2ASJtjnaO2EU='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-tsnhoKRuAt38vRO46JMCz57PkLgmc4CNrXDI0oHLrts=' 'sha256-PaCibpLOR9rSsYxufPUBgzWgA/UPX+QXEPUlCK9Xm3w=' 'sha256-/JY2gqX3RY1i14qGLqWgiPKBU5lqOpIV22S2n3qL9/w=' 'sha256-au+/BlKj5in8mYh6YMjsU2AsxqED/bveN1jPtPqm2bA='; style-src 'unsafe-inline'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Food, Housing and Utilities Spending Share</title>
@@ -662,6 +662,24 @@ return Plotly;
     return "compact";
   }
   function fitLegend() { updateLook(look.mode, legendModeFor(map.clientWidth)); }
+  // Plotly remembers the size of every text it has measured, by text and style.
+  // A text first measured before the web fonts (Inter, Fraunces) arrived keeps
+  // that wrong size through every redraw: on a first visit the legend title was
+  // cut off. A text in another font size is measured afresh, so once the fonts
+  // are there every size grows by 0.01 px. In all legend layouts: otherwise a
+  // later theme or width change would bring back a remembered size.
+  function measureTextAgain() {
+    Object.keys(legendLayouts).forEach(function (name) {
+      legendLayouts[name].layout["legend.font.size"] += 0.01;
+      legendLayouts[name].layout["legend.title.font.size"] += 0.01;
+    });
+    var shown = legendLayouts[look.legend].layout;
+    Plotly.relayout(map, {
+      "legend.font.size": shown["legend.font.size"],
+      "legend.title.font.size": shown["legend.title.font.size"],
+      "sliders[0].font.size": map._fullLayout.sliders[0].font.size + 0.01
+    });
+  }
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
@@ -726,11 +744,7 @@ return Plotly;
     showYear(2024);
     applyTheme(storedChoice(), legendModeFor(map.clientWidth));
     markPreset();
-    // Plotly sizes the legend and slider from the font on screen when it
-    // draws. If the web fonts (Inter, Fraunces) arrive later, measure again.
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { Plotly.Plots.resize(map); });
-    }
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(measureTextAgain); }
   };
   if (window.mapDrawn) { window.initMap(); }
 })();</script>

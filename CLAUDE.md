@@ -129,6 +129,15 @@ Known gotcha: Eurostat uses `EL` (Greece) and `UK`, not ISO `GR`/`GB`.
 - [x] Values table (2026-12-23): the 2024 values as an HTML table under the map, for keyboard and
   screen-reader users (`values_table()`; its notes and the hover's come from `country_notes()`).
   28 unit, 240 browser checks.
+- [x] Source-change checks (2026-12-29, 3550fdc, DATA_NOTES D22): the pipeline stops if a country's
+  COICOP version switches, a new break in series appears, the footnote list no longer matches the
+  measured gaps, or the UK gap cannot be measured. Processed data unchanged.
+- [x] Legend title no longer cut off when the web fonts arrive after the map is drawn (first visit,
+  Edge; 2026-12-29): Plotly remembers text sizes, see `measureTextAgain()` in map.js.
+  35 unit, 246 browser checks. index.html NOT uploaded yet.
+- [ ] Load Eurostat's December 2026 data (map and README still show October's; Romania 2024 is 50.2%
+  there, 39.4% now). Decide first (D22): Romania before 2018, versions for Norway and Albania, 2025.
+  October raw files: `data/raw/backup_2026-10/` (not in git). The OECD API answered 403 on 2026-12-29.
 
 Pipeline order: `load_eurostat.py` -> `load_oecd.py` -> `combine_sources.py`
 -> `check_missing_values.py` (all in `src/`, run with `uv run python`).

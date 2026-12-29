@@ -25,6 +25,8 @@ deploy/food-housing.caddy, then checks, in each browser:
   redraws    a theme change redraws the map once, choosing the current theme not
              at all; loading redraws it at most 3 times; the legend keeps its
              size through theme changes and a window resize and back
+  late fonts the legend title is never cut off when the web fonts arrive after
+             the map is drawn (a first visit), also after a theme change and back
   hover      the live tooltip for Germany matches the page data
   table      the values table can be reached and opened with the keyboard, has
              every mapped country, and does not make the page scroll sideways
@@ -1117,6 +1119,39 @@ def test_redraws(browser):
         context.close()
 
 
+def title_overflow(page):
+    """How many px of the legend title stick out of the legend's box (0 = none).
+    Plotly cuts off whatever does."""
+    return page.evaluate("""() => {
+        const title = document.querySelector('#map .legendtitletext').getBoundingClientRect();
+        const box = document.querySelector('#map .legend rect.bg').getBoundingClientRect();
+        return Math.max(0, Math.round(title.right - box.right)); }""")
+
+
+def test_late_fonts(browser):
+    """A first visit: the web fonts arrive only after the map has been drawn."""
+    for width in (1280, 800, 390):
+        context = browser.new_context(color_scheme="light", viewport={"width": width, "height": 900})
+        page = context.new_page()
+        held = []   # font requests, not answered until the map is there
+        page.route("**/*.woff2", held.append)
+        page.goto(BASE + "/index.html", wait_until="commit")
+        wait_for_map(page)
+        for request in held:
+            request.continue_()
+        page.wait_for_function("() => document.fonts.status === 'loaded'")
+        settle(page, 1000)
+        overflow = [title_overflow(page)]
+        for button in ("dark", "light"):
+            page.locator(f'[data-theme-button="{button}"]').click()
+            settle(page)
+            overflow.append(title_overflow(page))
+        check(f"{width}px: legend title not cut off when the fonts arrive late",
+              len(held) > 0 and overflow == [0, 0, 0],
+              f"px cut off after load, dark, light: {overflow}; {len(held)} fonts held back")
+        context.close()
+
+
 def test_table(browser):
     """The values table: keyboard only, on a wide screen and on a phone."""
     for width in (1280, 375):
@@ -1263,6 +1298,7 @@ def main():
             test_table(browser)
             test_themes(browser)
             test_redraws(browser)
+            test_late_fonts(browser)
             browser.close()
     server.shutdown()
     failed = [name for name, ok in results if not ok]

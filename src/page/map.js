@@ -384,6 +384,24 @@
     return "compact";
   }
   function fitLegend() { updateLook(look.mode, legendModeFor(map.clientWidth)); }
+  // Plotly remembers the size of every text it has measured, by text and style.
+  // A text first measured before the web fonts (Inter, Fraunces) arrived keeps
+  // that wrong size through every redraw: on a first visit the legend title was
+  // cut off. A text in another font size is measured afresh, so once the fonts
+  // are there every size grows by 0.01 px. In all legend layouts: otherwise a
+  // later theme or width change would bring back a remembered size.
+  function measureTextAgain() {
+    Object.keys(legendLayouts).forEach(function (name) {
+      legendLayouts[name].layout["legend.font.size"] += 0.01;
+      legendLayouts[name].layout["legend.title.font.size"] += 0.01;
+    });
+    var shown = legendLayouts[look.legend].layout;
+    Plotly.relayout(map, {
+      "legend.font.size": shown["legend.font.size"],
+      "legend.title.font.size": shown["legend.title.font.size"],
+      "sliders[0].font.size": map._fullLayout.sliders[0].font.size + 0.01
+    });
+  }
   var resizeTimer = null;
   window.addEventListener("resize", function () {
     window.clearTimeout(resizeTimer);
@@ -448,11 +466,7 @@
     showYear(__DEFAULT_YEAR__);
     applyTheme(storedChoice(), legendModeFor(map.clientWidth));
     markPreset();
-    // Plotly sizes the legend and slider from the font on screen when it
-    // draws. If the web fonts (Inter, Fraunces) arrive later, measure again.
-    if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(function () { Plotly.Plots.resize(map); });
-    }
+    if (document.fonts && document.fonts.ready) { document.fonts.ready.then(measureTextAgain); }
   };
   if (window.mapDrawn) { window.initMap(); }
 })();
