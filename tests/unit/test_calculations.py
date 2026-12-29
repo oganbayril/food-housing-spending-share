@@ -12,7 +12,6 @@ import pandas as pd
 import pytest
 
 import sources
-from analyze_essentials import uk_source_gap
 from build_map import MAP_DEFAULT_YEAR, country_year_table, share_text, tier_index, values_table
 from combine_sources import combine
 from decisions import LARGE_VERSION_GAPS
@@ -105,22 +104,26 @@ def test_missing_category_gives_no_essentials_share():
     assert pd.isna(housing["essentials_share"])
 
 
-def test_romania_frozen_years_have_amounts_but_no_share():
-    """2009 is the last frozen year, 2010 the first real one (DATA_NOTES D3)."""
+def test_romania_before_2018_has_amounts_but_no_share():
+    """Frozen up to 2009 (DATA_NOTES D3), not comparable up to 2017 (D23)."""
     amounts = {"TOTAL": 200, "CP01": 30, "CP04": 50, "CP042": 20}
-    rows = raw_rows("RO", 2009, amounts) + raw_rows("RO", 2010, amounts)
+    rows = []
+    for year in [2009, 2010, 2017, 2018]:
+        rows += raw_rows("RO", year, amounts)
     result = compute_shares(pd.DataFrame(rows), "Eurostat", {"RO": "ROU"})
 
-    frozen = share_row(result, 2009, "CP04")
-    assert frozen["frozen_back_data"]
-    assert frozen["spending_mnac"] == 50  # the published value is kept
-    assert pd.isna(frozen["share_pct"])
-    assert pd.isna(frozen["imputed_rent_share_pct"])
-    assert pd.isna(frozen["essentials_share"])
+    for year in [2009, 2010, 2017]:
+        hidden = share_row(result, year, "CP04")
+        assert hidden["frozen_back_data"] == (year == 2009)
+        assert hidden["not_comparable"] == (year != 2009)
+        assert hidden["spending_mnac"] == 50  # the published value is kept
+        assert pd.isna(hidden["share_pct"])
+        assert pd.isna(hidden["imputed_rent_share_pct"])
+        assert pd.isna(hidden["essentials_share"])
 
-    measured = share_row(result, 2010, "CP04")
-    assert not measured["frozen_back_data"]
-    assert measured["essentials_share"] == pytest.approx(40)
+    shown = share_row(result, 2018, "CP04")
+    assert not shown["frozen_back_data"] and not shown["not_comparable"]
+    assert shown["essentials_share"] == pytest.approx(40)
 
 
 @pytest.mark.parametrize("repeated", ["TOTAL", "CP01", "CP04", "CP042"])
@@ -181,13 +184,13 @@ def test_version_choice():
 
 
 def test_reviewed_versions_pass():
-    check_version_choice({"DE": "2018", "LT": "1999", "NO": "1999"}, "Eurostat")
+    check_version_choice({"DE": "2018", "LT": "1999", "NO": "2018"}, "Eurostat")
     check_version_choice({"JPN": "2018", "USA": "1999"}, "OECD")
 
 
-@pytest.mark.parametrize("source, country", [("Eurostat", "NO"), ("OECD", "USA")])
+@pytest.mark.parametrize("source, country", [("Eurostat", "IS"), ("OECD", "USA")])
 def test_country_switching_version_stops_the_loader(source, country):
-    """Eurostat added Norway to its 2018 table in December 2026 (D22)."""
+    """As Norway and Albania would have in December 2026 (D22)."""
     with pytest.raises(ValueError, match=f"{country} from 1999 to 2018"):
         check_version_choice({country: "2018"}, source)
 
@@ -200,16 +203,16 @@ def test_only_new_breaks_in_series_stop_the_loader():
         row["flag"] = "b"
     check_breaks(pd.DataFrame(rows))
 
-    romania = raw_rows("RO", 2018, {"TOTAL": 200, "CP01": 30})
-    romania[0]["flag"] = "b"   # on the total only
-    romania[1]["flag"] = "p"
-    with pytest.raises(ValueError, match="RO 2018"):
-        check_breaks(pd.DataFrame(rows + romania))
+    france = raw_rows("FR", 2020, {"TOTAL": 200, "CP01": 30})
+    france[0]["flag"] = "b"   # on the total only
+    france[1]["flag"] = "p"
+    with pytest.raises(ValueError, match="FR 2020"):
+        check_breaks(pd.DataFrame(rows + france))
 
 
 def version_gaps(extra_rows=()):
     """The gaps behind the current footnotes, one row each, plus `extra_rows`."""
-    codes = {"LVA": "LV", "ROU": "RO", "CZE": "CZ", "MNE": "ME", "BIH": "BA"}
+    codes = {"LVA": "LV", "ROU": "RO", "CZE": "CZ", "MNE": "ME", "BIH": "BA", "NOR": "NO"}
     rows = []
     for (iso3, code), gap in LARGE_VERSION_GAPS.items():
         food, housing = (gap, 0) if code == "CP01" else (0, gap)
@@ -222,18 +225,8 @@ def test_footnotes_match_the_measured_gaps():
 
 
 def test_large_gap_without_a_footnote_stops_the_script():
-    with pytest.raises(ValueError, match="NOR CP04: measured 6.81, footnote none"):
-        check_footnotes(version_gaps([{"geo": "NO", "food_gap": 1.8, "housing_gap": 6.81}]))
-
-
-def uk_shares(years, share):
-    return pd.DataFrame({"iso3": "GBR", "coicop": "CP01", "year": years, "essentials_share": share})
-
-
-def test_uk_source_gap_needs_a_common_year():
-    assert uk_source_gap(uk_shares([2018, 2019], 36.0), uk_shares([2019, 2020], 36.5)) == pytest.approx(0.5)
-    with pytest.raises(ValueError, match="UK"):
-        uk_source_gap(uk_shares([], 36.0), uk_shares([2019, 2020], 36.5))
+    with pytest.raises(ValueError, match="FRA CP04: measured 5.2, footnote none"):
+        check_footnotes(version_gaps([{"geo": "FR", "food_gap": 1.8, "housing_gap": 5.2}]))
 
 
 # --- hover text -------------------------------------------------------------------

@@ -71,6 +71,7 @@ from decisions import (
     MAP_DEFAULT_YEAR,
     MAP_LAST_YEAR,
     NEAR_BOUNDARY_MARGIN,
+    NOT_COMPARABLE,
     TIER_THRESHOLDS,
 )
 from sources import PROCESSED_DIR, PROJECT_ROOT
@@ -354,7 +355,7 @@ def country_notes(food, housing):
             if pd.notna(row["large_version_gap_pts"]):
                 notes.append(
                     f"{label}: COICOP versions differ by up to "
-                    f"{row['large_version_gap_pts']:.1f} pts (measured up to 2022)"
+                    f"{row['large_version_gap_pts']:.1f} pts (where both exist)"
                 )
     if food["iso3"] == "SRB":
         notes.append("Map: this shape includes Kosovo (not shown separately)")
@@ -376,6 +377,10 @@ def build_hover(food, housing, name):
             first, last = FROZEN_BACK_DATA[food["country_code"]]
             lines.append(f"No data ({first}-{last} values were estimated with")
             lines.append("a fixed spending structure, so they are not shown)")
+        elif food["not_comparable"]:
+            first, last = NOT_COMPARABLE[food["country_code"]]
+            lines.append(f"No data ({first}-{last} values cannot be compared with")
+            lines.append(f"the revised ones from {last + 1}, so they are not shown)")
         else:
             lines.append("No data")
     else:
@@ -841,8 +846,8 @@ The {MAP_DEFAULT_YEAR} values are also in <a href="#table">a table below the map
 </details>
 <h2>How to read it</h2>
 <ul>
-  <li>Official statistics from Eurostat and the OECD, downloaded {DATA_DOWNLOADED}. Both revise
-      their figures, so later releases can differ.
+  <li>Official statistics from Eurostat (downloaded {DATA_DOWNLOADED["Eurostat"]}) and the OECD
+      ({DATA_DOWNLOADED["OECD"]}). Both revise their figures, so later releases can differ.
       <a href="shares.csv" download>Download the data (CSV)</a>.
       <a href="{REPO_URL}" data-source-link>Source code</a> (method and data decisions included).</li>
   <li>Scroll to zoom; drag to move once zoomed in. World and Europe reset the view.</li>
@@ -856,7 +861,7 @@ The {MAP_DEFAULT_YEAR} values are also in <a href="#table">a table below the map
       but cannot be shown on the map.</li>
   <li>Very small countries (Malta, Luxembourg, Cyprus) are only a few pixels wide; zoom in
       and hover to read them.</li>
-  <li>{MAP_LAST_YEAR + 1} is not shown: too few countries had published it.</li>
+  <li>{MAP_LAST_YEAR + 1} is not shown: few countries outside Europe had published it.</li>
 </ul>
 </main>
 <footer class="site-link">

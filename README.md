@@ -28,11 +28,10 @@ affordability or "housing cost overburden" measure (see
 
 ## Data
 
-All figures are official statistics. The data behind the map was downloaded on
-**6 October 2026**. The sources revise their figures, so a fresh download gives
-slightly different numbers. One later change is large: in December 2026 Eurostat revised Romania
-from 2018 onwards (essentials share in 2024: 39.4% instead of 50.2%). It is
-**not included here yet** ([DATA_NOTES.md](DATA_NOTES.md), D22).
+All figures are official statistics. The Eurostat data was downloaded on
+**29 December 2026**, the OECD data on **6 October 2026**. The sources revise
+their figures, so a fresh download can give different numbers
+([DATA_NOTES.md](DATA_NOTES.md), D23, shows how much one update changed).
 
 | Source | Dataset | Used for |
 |---|---|---|
@@ -52,7 +51,7 @@ coverage is split: most EU series in the 1999 version stop in 2022, the USA
 is only in the 1999 tables, Japan only in the 2018 ones. The rule used here:
 COICOP 2018 where a country has it, otherwise 1999, never both.
 
-Where both versions exist, they mostly agree (median gap 0.2-0.3 points in
+Where both versions exist, they mostly agree (median gap 0.2-0.5 points in
 recent years), but for a few countries the gap is several points, which is
 enough to change a tier. Those countries carry a footnote on the map.
 
@@ -88,6 +87,7 @@ An empty share means there is no usable figure.
 | `eurostat_pc_tot`, `diff_vs_eurostat` | Eurostat's own published share, and the difference from `share_pct` in points |
 | `flag` | `p` provisional, `e` estimated, `b` break in series |
 | `frozen_back_data` | `True` for Romania 1995-2009: amounts published, share not used |
+| `not_comparable` | `True` for Romania 2010-2017: published, but not comparable with the revised years from 2018 |
 | `high_tourism` | `True` where tourist spending lowers the shares by more than 5% |
 | `large_version_gap_pts`, `version_gap_note` | largest gap between the two COICOP versions, where it reaches 4 points |
 
@@ -107,16 +107,17 @@ An empty share means there is no usable figure.
    kept unchanged afterwards.
 3. **Checks fixed in advance**: the distribution and tier counts (with a rule
    that if more than 70% of countries fell in one tier, the thresholds would
-   be reviewed; not triggered: 61%), rank correlations with the overburden
-   rate and with GDP per capita, and two boundary checks.
+   be reviewed; not triggered: 61% when first run, 64% now), rank
+   correlations with the overburden rate and with GDP per capita, and two
+   boundary checks.
 4. **Margins near the thresholds**:
    - *Pre-registered*: the 90th percentile of the gap between COICOP versions
      (2.98 points). Applied to countries whose version gap cannot be
      observed, it flagged 217 of 417 country-years, too many to be useful.
-     This result is reported as it ran.
+     This result is reported as it ran (October 2026 data).
    - *Post-hoc* (chosen after seeing that result, and labelled as such):
      **±1 point**. It drives the "near a tier boundary" flag on the map
-     (252 of 1,361 country-years; 7 countries in 2024).
+     (242 of 1,353 country-years; 7 countries in 2024).
 
 Every decision, with its reason and the numbers behind it, is logged in
 [DATA_NOTES.md](DATA_NOTES.md). Every number there can be reproduced with the
@@ -124,15 +125,15 @@ scripts in `src/`.
 
 ## Findings
 
-- **Tiers are robust to the classification choice.** 93.7% of country-years
+- **Tiers are robust to the classification choice.** 93.0% of country-years
   with data in both COICOP versions keep the same tier in either version
-  (817 of 872, 1995-2024).
+  (860 of 925, 1995-2024).
 - **Food falls and housing rises with income.** Across countries, the food
-  share falls steeply as GDP per capita rises (rank correlation -0.92 in
-  2024) while the housing share rises (+0.50). The two partly cancel, so the
-  essentials share falls with income, but less strongly (-0.43).
-- **2024**: of 44 countries with data, 14 are in the lower tier, 27 moderate,
-  and 3 higher (Czechia, Slovakia, Romania). The 35% line sits where
+  share falls steeply as GDP per capita rises (rank correlation -0.93 in
+  2024) while the housing share rises (+0.54). The two partly cancel, so the
+  essentials share falls with income, but less strongly (-0.42).
+- **2024**: of 44 countries with data, 14 are in the lower tier, 28 moderate,
+  and 2 higher (Czechia, Slovakia). The 35% line sits where
   countries are densest: 6 countries are within 1 point of it.
 - **Countries far from the income trend** (2015-2024, compared with
   countries of similar GDP per capita; described, not explained):
@@ -140,13 +141,11 @@ scripts in `src/`.
     well above the trend (by 6-9 points on average). Czechia's figure carries
     a classification caveat: its COICOP versions differ by up to 6.9 points,
     though even the full gap would leave it above the trend. Income explains
-    only about 31% of the cross-country differences in housing share, so
+    only about 37% of the cross-country differences in housing share, so
     "above the trend" is a weaker statement for housing than for food.
-  - **Romania**: food about 6 points above the trend (before Eurostat's
-    December 2026 revision, see [Data](#data)).
   - **United Kingdom**: food about 5 points below the trend.
-- **2020 stands out.** The lower tier shrinks from 21 countries in 2019 to 5,
-  and the higher tier grows from 3 to 10. This likely reflects lower spending
+- **2020 stands out.** The lower tier shrinks from 20 countries in 2019 to 5,
+  and the higher tier grows from 2 to 9. This likely reflects lower spending
   on restaurants, travel and leisure during COVID-19, which makes food,
   housing and utilities a larger share of a smaller total (cause not
   verified). The map notes this on the 2020 and 2021 frames.
@@ -172,16 +171,20 @@ scripts in `src/`.
   of Serbia, so that area shows Serbia's colour and data. Kosovo's own
   figures (2008-2017) are in the data download.
 - **The UK is the only European country sourced from the OECD**, because
-  Eurostat's UK series ends in 2019. Where both sources publish UK figures
-  they differ by about 0.5 points for housing and up to 0.9 for food; the
-  cause has not been established, so UK values carry this extra uncertainty.
-- **Classification revisions.** For Latvia, Romania and Czechia (housing) and
-  Montenegro and Bosnia and Herzegovina (food), the two COICOP versions
-  differ by 4+ points (measured up to 2022). Romania's 1995-2009 figures in
-  the 2018 version repeat the same shares every year and are treated as
-  missing.
-- **Gaps.** 2024 has data for 44 of 49 countries; 2025 is not shown because
-  too few countries had published it. Very small countries are hard to see
+  Eurostat's UK series ended in 2019 and has since been removed. Where both
+  sources published UK figures they differed by about 0.5 points for housing
+  and up to 0.9 for food; the cause has not been established, so UK values
+  carry this extra uncertainty.
+- **Classification revisions.** For Latvia, Czechia and Norway (housing) and
+  Montenegro, Bosnia and Herzegovina and Romania (food), the two COICOP
+  versions differ by 4+ points in at least one year.
+- **Romania is shown from 2018 only.** Eurostat revised Romania from 2018
+  onwards but not the years before, so the essentials share would fall from
+  51.0% to 39.3% in one year. That drop comes from the revision: the figures
+  before it had no such fall. The figures for 1995-2009 also repeat the same
+  shares every year.
+- **Gaps.** 2024 has data for 44 of 49 countries. 2025 is not shown: outside
+  Europe only Canada had published it. Very small countries are hard to see
   on the map.
 - **An average hides the typical household.** These are national averages
   of spending shares. They cannot show how the share varies across income

@@ -16,13 +16,15 @@ import pandas as pd
 from decisions import (
     CATEGORY_LABELS,
     FIRST_YEAR,
+    FROZEN_BACK_DATA,
     HIGH_TOURISM_ISO3,
     LARGE_VERSION_GAPS,
     NEAR_BOUNDARY_MARGIN,
+    NOT_COMPARABLE,
     REVIEWED_BREAKS,
     REVIEWED_COICOP_1999,
     TIER_THRESHOLDS,
-    is_frozen,
+    in_period,
 )
 
 UNIT_VALUES = "CP_MNAC"
@@ -48,6 +50,7 @@ COLUMN_ORDER = [
     "diff_vs_eurostat",
     "flag",
     "frozen_back_data",
+    "not_comparable",
     "high_tourism",
     "large_version_gap_pts",
     "version_gap_note",
@@ -173,14 +176,19 @@ def compute_shares(data, source, iso3_lookup):
     result = result.merge(essentials, on=["country_code", "year"], how="left")
     result["essentials_share"] = result["essentials_mnac"] / result["total_mnac"] * 100
 
-    # Frozen back-data: keep the published values, but no share.
+    # Frozen back-data, and years that cannot be compared with the later ones:
+    # keep the published values, but no share.
     frozen = []
+    not_comparable = []
     for country, year in zip(result["country_code"], result["year"]):
-        frozen.append(is_frozen(country, year))
+        frozen.append(in_period(FROZEN_BACK_DATA, country, year))
+        not_comparable.append(in_period(NOT_COMPARABLE, country, year))
     result["frozen_back_data"] = frozen
-    result.loc[result["frozen_back_data"], "share_pct"] = None
-    result.loc[result["frozen_back_data"], "imputed_rent_share_pct"] = None
-    result.loc[result["frozen_back_data"], "essentials_share"] = None
+    result["not_comparable"] = not_comparable
+    hidden = result["frozen_back_data"] | result["not_comparable"]
+    result.loc[hidden, "share_pct"] = None
+    result.loc[hidden, "imputed_rent_share_pct"] = None
+    result.loc[hidden, "essentials_share"] = None
 
     # Near a tier boundary: essentials_share within NEAR_BOUNDARY_MARGIN
     # points of a threshold (post-hoc margin, D16). Empty share -> False.
@@ -209,7 +217,7 @@ def compute_shares(data, source, iso3_lookup):
         else:
             notes.append(
                 f"Older (COICOP 1999) and current (COICOP 2018) figures for this "
-                f"country differ by up to {gap:.1f} points (gap measured up to 2022)."
+                f"country differ by up to {gap:.1f} points in the years that have both."
             )
     result["large_version_gap_pts"] = gaps
     result["version_gap_note"] = notes

@@ -2,10 +2,10 @@
 
 Every country comes from exactly one source (sources are never mixed within
 a country). By default that is Eurostat; decisions.SOURCE_OVERRIDES moves a
-country's whole series to the OECD (the UK). eurostat_shares.csv still
-contains those countries, so the two sources can be compared; they are
-dropped here. The script stops with an error if a country ends up in both, or
-if a country moved to the OECD is not in the OECD data.
+country's whole series to the OECD (the UK). If eurostat_shares.csv also has
+such a country, its Eurostat rows are dropped here. The script stops with an
+error if a country ends up in both, or if a country moved to the OECD is not
+in the OECD data.
 
 Run from the project root, after src/load_eurostat.py and src/load_oecd.py:
     uv run python src/combine_sources.py

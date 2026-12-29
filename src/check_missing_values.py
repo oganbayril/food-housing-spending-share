@@ -7,6 +7,7 @@ A country-year counts as missing if the food or the housing share cannot be
 shown. The reason is recorded:
 - "not published":    the source has no total or category value for that year
 - "frozen back-data": published, but treated as missing (see decisions.py)
+- "not comparable":   published, but not comparable with the later years (same)
 
 Only the map's years are counted: 1995 to 2024 (decisions.py).
 
@@ -23,6 +24,8 @@ from sources import PROCESSED_DIR, save_check
 def missing_reason(row):
     if row["frozen_back_data"]:
         return "frozen back-data"
+    if row["not_comparable"]:
+        return "not comparable"
     return "not published"
 
 
@@ -39,7 +42,7 @@ def build_country_years(shares):
     )
     wide = wide.reset_index()
     context = shares[shares["coicop"] == "CP01"]
-    context = context[["iso3", "year", "source", "frozen_back_data"]]
+    context = context[["iso3", "year", "source", "frozen_back_data", "not_comparable"]]
     wide = wide.merge(context, on=["iso3", "year"])
     wide["missing"] = wide["CP01"].isna() | wide["CP04"].isna()
     return wide

@@ -43,7 +43,8 @@ bash deploy/upload.sh --check                  # what differs from the live site
 - Never fix a data problem silently: show it, log it in `DATA_NOTES.md`, let the user decide.
 - The pipeline stops when a source changes something that was reviewed (D22). Don't
   just update the list to get past it: look at the change first.
-- After a new download, update `DATA_DOWNLOADED` in `decisions.py` and the numbers in the README.
+- After a new download, log what changed (as in D23), then update `DATA_DOWNLOADED` in
+  `decisions.py` and the numbers in the README.
 - Eurostat writes `EL` and `UK`, not `GR` and `GB`. Kosovo is `XKX`: in the data, not on the map (L4).
 
 ## Wording

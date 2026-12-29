@@ -16,7 +16,7 @@ Run from the project root:
 import pandas as pd
 
 from country_codes import EUROSTAT_AGGREGATES, EUROSTAT_TO_ISO3
-from decisions import LARGE_VERSION_GAPS, is_frozen
+from decisions import FROZEN_BACK_DATA, LARGE_VERSION_GAPS, NOT_COMPARABLE, in_period
 from sources import download_eurostat, save_check
 
 LARGE_GAP = 4  # percentage points; gaps this big are listed one by one
@@ -161,14 +161,15 @@ def main():
     both["food_gap"] = both["food_share_2018"] - both["food_share_1999"]
     both["housing_gap"] = both["housing_share_2018"] - both["housing_share_1999"]
 
-    # Leave out frozen back-data (Romania 1995-2009): those 2018 values are
-    # not measurements, so they would exaggerate the real gap between versions.
-    frozen = []
+    # Leave out the years that are not on the map (Romania before 2018): their
+    # 2018 values are frozen or not revised, so the gap says nothing about the
+    # figures that are shown.
+    hidden = []
     for geo, year in zip(both["geo"], both["year"]):
-        frozen.append(is_frozen(geo, year))
-    both["frozen"] = frozen
-    print(f"\nExcluding {sum(frozen)} frozen country-years from the gap statistics.")
-    both = both[~both["frozen"]].drop(columns="frozen")
+        hidden.append(in_period(FROZEN_BACK_DATA, geo, year) or in_period(NOT_COMPARABLE, geo, year))
+    both["hidden"] = hidden
+    print(f"\nExcluding {sum(hidden)} country-years that are not shown from the gap statistics.")
+    both = both[~both["hidden"]].drop(columns="hidden")
     save_check(both, "coicop_versions_overlap.csv")
 
     margin = gap_stats_by_period(both)

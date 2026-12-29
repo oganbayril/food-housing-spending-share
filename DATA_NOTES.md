@@ -3,8 +3,13 @@
 Data-quality issues found along the way: what was found, what was decided,
 and why. Raw material for the README limitations section.
 
-Every number below can be reproduced with the script named in each section
-(outputs in `data/processed/checks/`). Decisions are applied in code through
+**Two data releases:** D1 to D21 describe the October 2026 data, and their
+numbers are kept as they were when each decision was made. D23 lists what the
+December 2026 Eurostat data changed. "Missing values" and "Limitations" are current.
+
+The numbers can be reproduced with the script named in each section (outputs in
+`data/processed/checks/`, current data; for October, the same files in git
+history before D23). Decisions are applied in code through
 `src/decisions.py`.
 
 ## Decisions
@@ -27,6 +32,7 @@ Rule:
 - `coicop_version` column records which one each row comes from.
 
 Result (Eurostat): 31 countries on 2018; AL, IS, LT, MK, NO, UK, XK on 1999.
+*Since December 2026 AL and NO are on 2018, and the UK is gone (D23).*
 Result (OECD): ISR, JPN, KOR on 2018; AUS, CAN, CHL, COL, CRI, MEX, NZL, USA
 on 1999.
 
@@ -84,6 +90,7 @@ holding the spending structure fixed, not measured. These 15 years keep their
 published values in the processed file, but have no share
 (`frozen_back_data = True`). Romania's map series starts in 2010. Filling the
 gap from the 1999 version would mix versions within a country (D1).
+*Since December 2026 the map series starts in 2018 (D23).*
 
 ### D4. Housing keeps imputed rent, and says so
 Label: **"Housing & utilities (incl. imputed rent)"**. The imputed-rent share
@@ -138,7 +145,8 @@ show up as empty rows instead of disappearing.
   left out of the slider because only 18 of 38 European countries (17 from
   Eurostat, plus the UK) had published it (October 2026): the map would look half empty, and the
   countries present would not be a random sample. 2025 values stay in the
-  processed files. (`MAP_LAST_YEAR`, `MAP_DEFAULT_YEAR` in `decisions.py`.)
+  processed files. *Checked again in December 2026: still left out, for another
+  reason (D23).* (`MAP_LAST_YEAR`, `MAP_DEFAULT_YEAR` in `decisions.py`.)
 
 ### D10. One source per country: Eurostat first, OECD for the rest
 `source` column: "Eurostat" or "OECD". Eurostat covers 37 European countries;
@@ -189,9 +197,10 @@ sources within one series. See D12 for what was decided instead.
 ### D12. The UK's whole series comes from the OECD
 Decided: the UK is taken entirely from the OECD (1995-2025), not from
 Eurostat (which ends in 2019). One source for the whole series, so nothing
-is mixed. (`SOURCE_OVERRIDES` in `decisions.py`; `eurostat_shares.csv` still
-contains the Eurostat UK series for comparison, and `combine_sources.py`
-drops it.)
+is mixed. (`SOURCE_OVERRIDES` in `decisions.py`. `combine_sources.py` drops
+a Eurostat UK series if there is one.)
+*Since December 2026 Eurostat no longer publishes the UK, so
+`eurostat_shares.csv` has no UK rows any more (D23).*
 
 Confirmed before mapping:
 - **COICOP version: 1999.** The UK is not in the OECD's 2018 table, so 1999
@@ -223,6 +232,8 @@ points in at least one year (table in D2) carry the largest gap in
 differ by up to X points (gap measured up to 2022)."
 Latvia housing (6.24), Romania housing (7.57), Czechia housing (6.86),
 Montenegro food (6.29), Bosnia and Herzegovina food (4.22).
+*Since December 2026: Norway housing (6.81) added, Romania food (5.80) instead
+of housing (D23).*
 
 The footnote applies to **every year** of that country and measure, not only
 the years where a 4+ gap was measured. Why: the gap can only be measured up
@@ -472,6 +483,7 @@ country-years are just below a threshold and would round up to it: BEL 2001
 (44.953) and BIH 2009 (44.997). The tooltip read "Lower (below 35%)" next to
 "35.0%". It now says "just under 35%" (or 45%). Tiers and data are unchanged.
 In the lists in D15 and D16, Canada's "35.0" is this 34.998: lower tier.
+*Since December 2026 LVA 2019 is no longer one of them; the other five are.*
 
 Why not more decimals: Canada would still read "35.00".
 
@@ -492,41 +504,94 @@ Why not more decimals: Canada would still read "35.00".
 *Added 2026-12-29. On the October 2026 data every check passes and the processed
 files did not change.*
 
-Why: Eurostat's update of 18 December 2026 (looked at in a separate copy, **not
-loaded here**) would have changed the map without a word:
+Why: Eurostat's update of 18 December 2026 (first looked at in a separate copy,
+loaded afterwards: D23) would have changed the map without a word:
 
 | Change in Eurostat's data | What would have happened | Now stops |
 |---|---|---|
 | Albania and Norway added to the 2018 table | both switch version for their whole series (D1) | `load_eurostat.py`, `load_oecd.py`: `REVIEWED_COICOP_1999` |
 | Romania revised from 2018 on, with a break in 2018 | essentials share falls from 51.0% (2017) to 39.3% (2018), which is not a real change | the same two: `REVIEWED_BREAKS` |
 | New version gaps: Norway housing 6.81, Romania food 5.80 | no hover footnote (D13), because that list is written by hand | `investigate_coicop_versions.py`: `LARGE_VERSION_GAPS` must match the measured gaps |
-| UK removed from both tables | its extra margin (D14) becomes empty, and the UK drops out of the Type 2 check | `analyze_essentials.py`: `uk_source_gap()` |
+| UK removed from both tables | its extra margin (D14) becomes empty, and the UK drops out of the Type 2 check | `analyze_essentials.py` (since then a fixed number, D23) |
 
 A stop asks for a decision, not a quick fix: look at the change, log the
 decision here, then update the list in `decisions.py`.
 
-**Open:** the map and the README still show the October 2026 data. In the
-December data Romania's 2024 share is 39.4% (moderate) instead of 50.2%
-(higher). To decide before loading it: Romania before 2018, the versions for
-Norway and Albania, and whether 2025 can be shown. The October raw files are
-kept in `data/raw/backup_2026-10/` (not in git); the loaders overwrite the
-files in `data/raw/`.
+What was decided for each of these changes: D23.
+
+### D23. Eurostat's December 2026 data loaded: what was decided, what changed
+*Eurostat release of 18 December 2026, downloaded on 29 December. Scripts as named
+in the sections above. The loaders overwrite `data/raw/`; the October raw files
+are kept in `data/raw/backup_2026-10/` (not in git).*
+
+**Decisions**
+
+1. **Romania: only 2018 onwards is shown.** Eurostat revised 2018-2024 (total
+   spending 1-3% lower, food and housing much lower) and marks 2018 as a break,
+   but did not revise the years before. The essentials share would fall from
+   51.0% (2017) to 39.3% (2018). 2010-2017 keep their published amounts but have
+   no share (`not_comparable = True`, `NOT_COMPARABLE` in `decisions.py`).
+   - Why not the 1999 version: it ends in 2022, and its 2022 shares are the same
+     as its 2020 shares (food 24.95%, housing 18.39%), so they look estimated.
+   - If Eurostat revises the earlier years later, they can come back.
+2. **Norway and Albania: switched to COICOP 2018**, following D1.
+   - Norway changes a lot: housing in 2022 is 29.7% instead of 22.9%, mostly
+     because imputed rent is valued higher (in 2021, 19.9% of spending instead
+     of 13.1%). The new series has no jump. Norway
+     moves from lower to moderate in 14 years and gets a footnote (gap 6.81).
+   - Albania changes by about 1 point in every year; 2005 and 2006 move from
+     higher to moderate.
+3. **2025 stays out of the map.** 33 of 38 European countries have it now, but
+   outside Europe only Canada (OECD data of October): most of the world map would
+   be empty.
+4. **The OECD data is still that of 6 October**, because the OECD's download
+   service refused requests (error 403) on 29 December. `oecd_shares.csv` was
+   recomputed from the saved raw files; no value changed. The comparison in D11
+   was not repeated, because the two sources are now from different dates.
+5. **The UK's extra margin is fixed at 0.86 points** (`UK_SOURCE_GAP`), the value
+   measured in October: Eurostat removed the UK, so it cannot be measured again.
+6. **Breaks in series:** Italy 2010 is marked as a break too, but the share does
+   not jump (37.1% in 2009, 36.8% in 2010). Shown, with the flag in the hover.
+
+**Results, October and now**
+
+| | October 2026 | December 2026 |
+|---|---|---|
+| 2024 tiers: lower / moderate / higher | 14 / 27 / 3 | 14 / 28 / 2 (CZE 45.7, SVK 47.2) |
+| 2024 median; stop rule (limit 70% in one tier) | 36.8%; 61% | 36.8%; 64%, not triggered |
+| Romania 2024 | 50.2% | 39.4% |
+| Other 2024 shares | | all within 1.1 points, no tier change |
+| Country-years shown | 1,361 | 1,353 (Romania 2010-2017 removed) |
+| Same tier in both COICOP versions (D15, Type 1) | 93.7% (817 of 872) | 93.0% (860 of 925) |
+| Type 2 margin; country-years within it | 2.98; 217 of 417 | 3.27; 184 of 358 |
+| Within 1 point of a line (D16) | 252; 7 countries in 2024 | 242; the same 7 countries |
+| Rank correlation with GDP, 2024: food / housing / essentials | -0.92 / +0.50 / -0.43 | -0.93 / +0.54 / -0.42 |
+| Rank correlation with overburden, 2024 (essentials) | 0.30 | 0.28 |
+| Version gap from 2020, median: food / housing (D2) | 0.24 / 0.33 | 0.28 / 0.53 |
+| Income trend, median R-squared: food / housing (D17) | 0.77 / 0.31 | 0.79 / 0.37 |
+| Imputed-rent share and home ownership, 2022: correlation (L1) | 0.13 | 0.19 |
+
+**README outliers (D18):** Romania is taken out: its food share is no longer far
+from the income trend (18.6% in 2024). The other four stay: Slovakia (mean +8.6
+points), Finland (+6.4) and Czechia (+8.7) for housing, the UK (-4.7) for food.
+
+The thresholds are unchanged.
 
 ## Missing values (both sources, 1995-2024)
 *Script: `src/check_missing_values.py`*
 
-49 countries x 30 years = 1,470 country-years; **109 missing (7.4%)**:
-94 not published, 15 frozen back-data (Romania). (UK from the OECD, D12.)
+49 countries x 30 years = 1,470 country-years; **117 missing (8.0%)**:
+94 not published, 15 frozen back-data and 8 not comparable (both Romania). (UK from the OECD, D12.)
 
 - **No gaps inside any country's series.** All missing years are at the start
   or the end.
 - **Late starters:** BA, MK 2000; COL 2005; ME 2006; XK 2008; TR 2009;
-  RO 2010 (D3); CHL 2018.
+  CHL 2018; RO 2018 (D3, D23).
 - **Early enders:** XK 2017, CRI 2021, LT, MK, NO 2023.
 - **2024 (the map's default year): 44 of 49 countries.** Missing: LT, MK,
   NO, XK, CRI.
 - **No imputed-rent figure for the hover:** CH, TR (confidential), KOR, NZL,
-  COL, CHL (not published), NO (2 years).
+  COL, CHL (not published).
 
 ## Limitations (open issues, not fixed)
 
@@ -535,14 +600,14 @@ files in `data/raw/`.
 
 - Imputed rent is 22% of housing & utilities in Poland but 72% in Hungary,
   and its share barely relates to how many people own their home
-  (correlation 0.13).
+  (correlation 0.19).
 - Implied imputed rent per owner vs. actual rent per tenant ranges from
-  0.29 (Malta) and 0.41 (Poland) to 4.59 (Slovenia), median 1.24. Some spread
+  0.29 (Malta) and 0.41 (Poland) to 4.59 (Slovenia), median 1.20. Some spread
   is expected (owners' homes are often larger; "tenants" includes people
   paying reduced or no rent), but this range points to different estimation
   methods rather than different housing costs.
 - Without imputed rent the housing ranking would change a lot: Poland 20th
-  -> 3rd, Germany 10th -> 2nd, Hungary 18th -> 29th (among the ~30 European
+  -> 3rd, Germany 11th -> 2nd, Hungary 18th -> 30th (among the ~30 European
   countries with data).
 
 ### L2. Totals include tourists' spending (domestic concept)
