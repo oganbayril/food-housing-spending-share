@@ -28,7 +28,11 @@ affordability or "housing cost overburden" measure (see
 
 ## Data
 
-All figures are official statistics.
+All figures are official statistics. The data behind the map was downloaded on
+**6 October 2026**. The sources revise their figures, so a fresh download gives
+slightly different numbers. One later change is large: in December 2026 Eurostat revised Romania
+from 2018 onwards (essentials share in 2024: 39.4% instead of 50.2%). It is
+**not included here yet** ([DATA_NOTES.md](DATA_NOTES.md), D22).
 
 | Source | Dataset | Used for |
 |---|---|---|
@@ -61,6 +65,31 @@ can be compared. It is typically about half of the housing figure. It is the
 reason the category is labelled "housing & utilities (incl. imputed rent)"
 and never "rent", and why the map shows the imputed-rent share in the hover.
 Countries estimate it in different ways (see Limitations).
+
+### The data file
+
+`data/processed/shares.csv` (the same file as the download on the page) has two
+rows per country and year: one for food, one for housing & utilities. It starts
+before 1995 for some countries and includes the 2025 values published so far.
+An empty share means there is no usable figure.
+
+| Column | Meaning |
+|---|---|
+| `source` | Eurostat or OECD |
+| `country_code`, `iso3` | the source's own code (Greece is `EL` at Eurostat) and the ISO-3 code (Kosovo: `XKX`) |
+| `year` | calendar year |
+| `coicop_version` | classification used for this country: 2018 or 1999 |
+| `coicop`, `category` | `CP01` food & non-alcoholic beverages, `CP04` housing & utilities (incl. imputed rent) |
+| `spending_mnac`, `total_mnac` | spending on the category and in total, millions of national currency, current prices |
+| `share_pct` | the category as a % of total spending |
+| `essentials_share` | food plus housing & utilities as a % of total spending (the same value on both rows); the tiers use this |
+| `near_tier_boundary` | `True` if `essentials_share` is within 1 point of 35% or 45% |
+| `imputed_rent_share_pct` | imputed rent as a % of total spending (housing rows only) |
+| `eurostat_pc_tot`, `diff_vs_eurostat` | Eurostat's own published share, and the difference from `share_pct` in points |
+| `flag` | `p` provisional, `e` estimated, `b` break in series |
+| `frozen_back_data` | `True` for Romania 1995-2009: amounts published, share not used |
+| `high_tourism` | `True` where tourist spending lowers the shares by more than 5% |
+| `large_version_gap_pts`, `version_gap_note` | largest gap between the two COICOP versions, where it reaches 4 points |
 
 ## Method
 
@@ -113,7 +142,8 @@ scripts in `src/`.
     though even the full gap would leave it above the trend. Income explains
     only about 31% of the cross-country differences in housing share, so
     "above the trend" is a weaker statement for housing than for food.
-  - **Romania**: food about 6 points above the trend.
+  - **Romania**: food about 6 points above the trend (before Eurostat's
+    December 2026 revision, see [Data](#data)).
   - **United Kingdom**: food about 5 points below the trend.
 - **2020 stands out.** The lower tier shrinks from 21 countries in 2019 to 5,
   and the higher tier grows from 3 to 10. This likely reflects lower spending
@@ -204,3 +234,20 @@ is `deploy/food-housing.caddy`, installed with vps-infra's `add-site` (the comma
 is in the file's header).
 
 Processed data is committed (`data/processed/`); raw downloads are not.
+
+## Licence and sources
+
+The code is under the [MIT License](LICENSE). The data is not: it belongs to
+the sources and stays under their terms. The shares, tiers and notes were
+calculated in this project from the published amounts; the sources did not
+review or endorse them.
+
+- Eurostat, `nama_10_cp18`, `nama_10_co3_p3`, `ilc_lvho07a`, `ilc_lvho02`
+  ([copyright notice](https://ec.europa.eu/eurostat/help/copyright-notice))
+- OECD Data Explorer, annual household final consumption expenditure by purpose
+  ([terms and conditions](https://www.oecd.org/en/about/terms-conditions.html))
+- World Bank, `NY.GDP.PCAP.PP.CD`
+  ([terms of use](https://www.worldbank.org/en/about/legal/terms-of-use-for-datasets))
+
+The fonts in `site/fonts/` are under the SIL Open Font License, Plotly.js is
+under the MIT License.

@@ -135,8 +135,8 @@ show up as empty rows instead of disappearing.
 - Start: 1995, when (almost) every country starts reporting. Earlier years
   exist for a few countries only and are kept in the files.
 - End: the year slider stops at **2024** and the map opens on it. 2025 is
-  left out of the slider because only 16 of 38 European countries had
-  published it (October 2026): the map would look half empty, and the
+  left out of the slider because only 18 of 38 European countries (17 from
+  Eurostat, plus the UK) had published it (October 2026): the map would look half empty, and the
   countries present would not be a random sample. 2025 values stay in the
   processed files. (`MAP_LAST_YEAR`, `MAP_DEFAULT_YEAR` in `decisions.py`.)
 
@@ -162,7 +162,8 @@ OECD details:
 
 26 Eurostat countries are also in the OECD tables. Compared within the same
 COICOP version:
-- **21 match within rounding** (0.05 points) in every overlapping year.
+- **20 match within rounding** (0.05 points) in every overlapping year (21 with
+  Iceland, below).
 - **UK: does not match.** 49 of 50 values differ; food by up to 0.89 points
   (2015), housing by about 0.5 points in most years. The totals differ by
   0.5-0.8%. **The cause is not verified.** One possible explanation is that
@@ -173,6 +174,10 @@ COICOP version:
   in 2022), **Turkey** 2024 (housing 0.68), **Lithuania** 2022-2023 (up to
   0.08): small differences in recent years only, likely revisions published
   at different times.
+- **Poland**: 2000-2009 (housing, up to 0.23) and 2024 (food 0.18, housing
+  0.28). Eurostat revised Poland on 6 October 2026, the day of the download.
+  The version comparison (D2) used files from 5 October; its results are the
+  same with either file.
 - **Norway**: no OECD data at all (only an empty placeholder).
 - **Iceland**: matches exactly, but the OECD has no years Eurostat lacks.
 
@@ -323,7 +328,7 @@ described as an affordability or overburden measure.
 
 | Measure | pooled rho | 2024 rho (n=44) | yearly rho, median (range) |
 |---|---|---|---|
-| essentials_share | -0.43 | -0.43 | -0.62 (-0.72 to -0.38) |
+| essentials_share | -0.43 | -0.43 | -0.61 (-0.72 to -0.38) |
 | housing_share | +0.43 | +0.50 | +0.50 (+0.11 to +0.58) |
 | food_share | -0.74 | -0.92 | -0.92 (-0.94 to -0.83) |
 
@@ -578,3 +583,13 @@ Safeguards (`src/build_map.py`):
 ### L3. Provisional and revised data
 Recent years are often provisional (D6), and the version comparison (D2) shows
 that revisions can move shares by several points.
+
+### L5. Bulgaria's 2006 food figure looks like an error in the source
+Food spending falls from 3,694 to 3,394 million in 2006 and then rises to 4,979
+million in 2007, while total spending grows every year (17,342, 19,139, 23,431
+million). The food share goes 21.3% -> 17.7% -> 21.3%. Both COICOP versions show
+it, and so does Eurostat's December 2026 update. **The cause is not verified.**
+
+Shown as published. The tier does not change (essentials share 38.2%, 35.4%,
+37.5%: moderate in all three years), but 2006 gets the "near a tier boundary"
+flag because of it.
