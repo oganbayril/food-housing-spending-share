@@ -21,7 +21,14 @@ import pandas as pd
 
 from country_codes import OECD_MEMBERS_ISO3
 from decisions import SOURCE_OVERRIDES
-from shares import IMPUTED_RENT_CODE, TOTAL_CODE, UNIT_VALUES, compute_shares
+from shares import (
+    IMPUTED_RENT_CODE,
+    TOTAL_CODE,
+    UNIT_VALUES,
+    check_breaks,
+    check_version_choice,
+    compute_shares,
+)
 from sources import PROCESSED_DIR, download_oecd
 
 DATAFLOWS = {
@@ -113,6 +120,7 @@ def main():
     data_2018 = download_version("2018")
     data_1999 = download_version("1999")
     choice = choose_versions(data_2018, data_1999, countries)
+    check_version_choice(choice, "OECD")
 
     frames = []
     for country, version in choice.items():
@@ -122,6 +130,7 @@ def main():
             source = data_1999
         frames.append(source[source["country_code"] == country])
     data = pd.concat(frames, ignore_index=True)
+    check_breaks(data)
 
     # OECD codes are already ISO-3.
     iso3_lookup = {}

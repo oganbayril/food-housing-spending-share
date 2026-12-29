@@ -483,6 +483,30 @@ Why not more decimals: Canada would still read "35.00".
 - Raw files downloaded before this date (October 2026) still have the changed
   line endings until the next download.
 
+### D22. The pipeline stops when a source changes something that was reviewed
+*Added 2026-12-29. On the October 2026 data every check passes and the processed
+files did not change.*
+
+Why: Eurostat's update of 18 December 2026 (looked at in a separate copy, **not
+loaded here**) would have changed the map without a word:
+
+| Change in Eurostat's data | What would have happened | Now stops |
+|---|---|---|
+| Albania and Norway added to the 2018 table | both switch version for their whole series (D1) | `load_eurostat.py`, `load_oecd.py`: `REVIEWED_COICOP_1999` |
+| Romania revised from 2018 on, with a break in 2018 | essentials share falls from 51.0% (2017) to 39.3% (2018), which is not a real change | the same two: `REVIEWED_BREAKS` |
+| New version gaps: Norway housing 6.81, Romania food 5.80 | no hover footnote (D13), because that list is written by hand | `investigate_coicop_versions.py`: `LARGE_VERSION_GAPS` must match the measured gaps |
+| UK removed from both tables | its extra margin (D14) becomes empty, and the UK drops out of the Type 2 check | `analyze_essentials.py`: `uk_source_gap()` |
+
+A stop asks for a decision, not a quick fix: look at the change, log the
+decision here, then update the list in `decisions.py`.
+
+**Open:** the map and the README still show the October 2026 data. In the
+December data Romania's 2024 share is 39.4% (moderate) instead of 50.2%
+(higher). To decide before loading it: Romania before 2018, the versions for
+Norway and Albania, and whether 2025 can be shown. The October raw files are
+kept in `data/raw/backup_2026-10/` (not in git); the loaders overwrite the
+files in `data/raw/`.
+
 ## Missing values (both sources, 1995-2024)
 *Script: `src/check_missing_values.py`*
 

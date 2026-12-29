@@ -12,10 +12,13 @@ import pandas as pd
 import pytest
 
 import sources
+from analyze_essentials import uk_source_gap
 from build_map import MAP_DEFAULT_YEAR, country_year_table, share_text, tier_index, values_table
 from combine_sources import combine
+from decisions import LARGE_VERSION_GAPS
+from investigate_coicop_versions import check_footnotes
 from load_eurostat import check_country_codes, choose_versions
-from shares import compute_shares
+from shares import check_breaks, check_version_choice, compute_shares
 from tier_checks import assign_tier, find_tier_disagreements
 
 
@@ -175,6 +178,62 @@ def test_version_choice():
         + raw_rows("NO", 2022, {"TOTAL": 100}, "1999")
     )
     assert choose_versions(raw_2018, raw_1999) == {"DE": "2018", "LT": "1999", "NO": "1999"}
+
+
+def test_reviewed_versions_pass():
+    check_version_choice({"DE": "2018", "LT": "1999", "NO": "1999"}, "Eurostat")
+    check_version_choice({"JPN": "2018", "USA": "1999"}, "OECD")
+
+
+@pytest.mark.parametrize("source, country", [("Eurostat", "NO"), ("OECD", "USA")])
+def test_country_switching_version_stops_the_loader(source, country):
+    """Eurostat added Norway to its 2018 table in December 2026 (D22)."""
+    with pytest.raises(ValueError, match=f"{country} from 1999 to 2018"):
+        check_version_choice({country: "2018"}, source)
+
+
+# --- changes in the source data (D22) ---------------------------------------------
+
+def test_only_new_breaks_in_series_stop_the_loader():
+    rows = raw_rows("AT", 2022, {"TOTAL": 200, "CP01": 30})   # reviewed
+    for row in rows:
+        row["flag"] = "b"
+    check_breaks(pd.DataFrame(rows))
+
+    romania = raw_rows("RO", 2018, {"TOTAL": 200, "CP01": 30})
+    romania[0]["flag"] = "b"   # on the total only
+    romania[1]["flag"] = "p"
+    with pytest.raises(ValueError, match="RO 2018"):
+        check_breaks(pd.DataFrame(rows + romania))
+
+
+def version_gaps(extra_rows=()):
+    """The gaps behind the current footnotes, one row each, plus `extra_rows`."""
+    codes = {"LVA": "LV", "ROU": "RO", "CZE": "CZ", "MNE": "ME", "BIH": "BA"}
+    rows = []
+    for (iso3, code), gap in LARGE_VERSION_GAPS.items():
+        food, housing = (gap, 0) if code == "CP01" else (0, gap)
+        rows.append({"geo": codes[iso3], "food_gap": food, "housing_gap": -housing})
+    return pd.DataFrame(rows + list(extra_rows))
+
+
+def test_footnotes_match_the_measured_gaps():
+    check_footnotes(version_gaps([{"geo": "DE", "food_gap": 1.0, "housing_gap": 3.9}]))
+
+
+def test_large_gap_without_a_footnote_stops_the_script():
+    with pytest.raises(ValueError, match="NOR CP04: measured 6.81, footnote none"):
+        check_footnotes(version_gaps([{"geo": "NO", "food_gap": 1.8, "housing_gap": 6.81}]))
+
+
+def uk_shares(years, share):
+    return pd.DataFrame({"iso3": "GBR", "coicop": "CP01", "year": years, "essentials_share": share})
+
+
+def test_uk_source_gap_needs_a_common_year():
+    assert uk_source_gap(uk_shares([2018, 2019], 36.0), uk_shares([2019, 2020], 36.5)) == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="UK"):
+        uk_source_gap(uk_shares([], 36.0), uk_shares([2019, 2020], 36.5))
 
 
 # --- hover text -------------------------------------------------------------------

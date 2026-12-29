@@ -20,7 +20,15 @@ import pandas as pd
 
 from country_codes import EUROSTAT_AGGREGATES, EUROSTAT_TO_ISO3
 from decisions import CATEGORY_LABELS, VERSION_OVERRIDES
-from shares import IMPUTED_RENT_CODE, TOTAL_CODE, UNIT_CHECK, UNIT_VALUES, compute_shares
+from shares import (
+    IMPUTED_RENT_CODE,
+    TOTAL_CODE,
+    UNIT_CHECK,
+    UNIT_VALUES,
+    check_breaks,
+    check_version_choice,
+    compute_shares,
+)
 from sources import PROCESSED_DIR, download_eurostat
 
 # Dataset code and the name of its COICOP column, per version.
@@ -139,6 +147,8 @@ def main():
     choice = choose_versions(raw_2018, raw_1999)
     data = keep_chosen_version(raw_2018, raw_1999, choice)
     check_country_codes(data)
+    check_version_choice(choice, "Eurostat")
+    check_breaks(data)
     result = compute_shares(data, "Eurostat", EUROSTAT_TO_ISO3)
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)

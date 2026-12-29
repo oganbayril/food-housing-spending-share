@@ -233,16 +233,21 @@ def essentials_version_overlap():
     return overlap.dropna(subset=["essentials_gap"])
 
 
-def uk_source_gap():
+def uk_source_gap(eurostat, oecd):
     """Largest Eurostat-vs-OECD difference in the UK's essentials share."""
-    eurostat = pd.read_csv(PROCESSED_DIR / "eurostat_shares.csv")
-    oecd = pd.read_csv(PROCESSED_DIR / "oecd_shares.csv")
     eurostat = eurostat[(eurostat["iso3"] == "GBR") & (eurostat["coicop"] == "CP01")]
     oecd = oecd[(oecd["iso3"] == "GBR") & (oecd["coicop"] == "CP01")]
     both = eurostat[["year", "essentials_share"]].merge(
         oecd[["year", "essentials_share"]], on="year", suffixes=("_eurostat", "_oecd")
     )
     both = both.dropna()
+    # Without a common year the gap is empty, the UK's margin with it, and the UK
+    # would drop out of the Type 2 check without a word.
+    if len(both) == 0:
+        raise ValueError(
+            "No year with a UK share in both Eurostat and the OECD: the UK's extra margin "
+            "(DATA_NOTES D12, D14) cannot be measured any more. Decide what to use instead"
+        )
     return (both["essentials_share_oecd"] - both["essentials_share_eurostat"]).abs().max()
 
 
@@ -270,7 +275,9 @@ def report_boundaries(table):
     # version gap from 2020 onwards.
     recent = overlap[overlap["year"] >= 2020]
     margin = recent["essentials_gap"].abs().quantile(0.9)
-    uk_extra = uk_source_gap()
+    uk_extra = uk_source_gap(
+        pd.read_csv(PROCESSED_DIR / "eurostat_shares.csv"), pd.read_csv(PROCESSED_DIR / "oecd_shares.csv")
+    )
     print(
         f"\nEssentials version gap from 2020: median {recent['essentials_gap'].abs().median():.2f}, "
         f"90th percentile {margin:.2f}, max {recent['essentials_gap'].abs().max():.2f} points"

@@ -19,6 +19,8 @@ from decisions import (
     HIGH_TOURISM_ISO3,
     LARGE_VERSION_GAPS,
     NEAR_BOUNDARY_MARGIN,
+    REVIEWED_BREAKS,
+    REVIEWED_COICOP_1999,
     TIER_THRESHOLDS,
     is_frozen,
 )
@@ -50,6 +52,43 @@ COLUMN_ORDER = [
     "large_version_gap_pts",
     "version_gap_note",
 ]
+
+
+def check_version_choice(choice, source):
+    """Stop if a country's COICOP version is not the one last reviewed.
+
+    `choice` is {country_code: version}. A switch replaces the country's whole
+    series, so its shares, tiers and footnotes need a look first.
+    """
+    switched = []
+    for country, version in choice.items():
+        reviewed = "1999" if country in REVIEWED_COICOP_1999[source] else "2018"
+        if version != reviewed:
+            switched.append(f"{country} from {reviewed} to {version}")
+    if switched:
+        raise ValueError(
+            f"{source}: COICOP version would change for {', '.join(switched)}. Compare the two "
+            f"versions, then update REVIEWED_COICOP_1999 or VERSION_OVERRIDES in decisions.py"
+        )
+
+
+def check_breaks(data):
+    """Stop at a break in series (flag "b") that nobody has looked at yet.
+
+    `data` is the long format, before compute_shares(): there every value still
+    has its own flag, also the total and imputed rent.
+    """
+    found = set()
+    for country, year, flag in zip(data["country_code"], data["year"], data["flag"]):
+        if pd.notna(flag) and "b" in flag:
+            found.add((country, year))
+    new = sorted(found - REVIEWED_BREAKS)
+    if new:
+        listing = ", ".join(f"{country} {year}" for country, year in new)
+        raise ValueError(
+            f"New break in series: {listing}. Check whether the years before and after can be "
+            f"compared, then add it to REVIEWED_BREAKS in decisions.py"
+        )
 
 
 def build_grid(data):

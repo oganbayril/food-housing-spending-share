@@ -15,8 +15,8 @@ Run from the project root:
 
 import pandas as pd
 
-from country_codes import EUROSTAT_AGGREGATES
-from decisions import is_frozen
+from country_codes import EUROSTAT_AGGREGATES, EUROSTAT_TO_ISO3
+from decisions import LARGE_VERSION_GAPS, is_frozen
 from sources import download_eurostat, save_check
 
 LARGE_GAP = 4  # percentage points; gaps this big are listed one by one
@@ -86,6 +86,33 @@ def gap_stats_by_period(both):
                 }
             )
     return pd.DataFrame(rows)
+
+
+def check_footnotes(both):
+    """Stop if the hover footnotes no longer match the measured gaps.
+
+    LARGE_VERSION_GAPS in decisions.py is written by hand, so after new data a
+    country could have a large gap and no footnote, or an outdated number.
+    """
+    measured = {}
+    for geo, group in both.groupby("geo"):
+        for measure, code in [("food", "CP01"), ("housing", "CP04")]:
+            largest = group[f"{measure}_gap"].abs().max()
+            if largest >= LARGE_GAP:
+                measured[(EUROSTAT_TO_ISO3[geo], code)] = round(float(largest), 2)
+
+    problems = []
+    for key in sorted(set(measured) | set(LARGE_VERSION_GAPS)):
+        if measured.get(key) != LARGE_VERSION_GAPS.get(key):
+            problems.append(
+                f"{key[0]} {key[1]}: measured {measured.get(key, f'under {LARGE_GAP}')}, "
+                f"footnote {LARGE_VERSION_GAPS.get(key, 'none')}"
+            )
+    if problems:
+        raise ValueError(
+            f"LARGE_VERSION_GAPS in decisions.py does not match the data: {'; '.join(problems)}"
+        )
+    print("\nFootnote check: LARGE_VERSION_GAPS matches the measured gaps.")
 
 
 def find_frozen_shares(shares, label):
@@ -179,6 +206,9 @@ def main():
             print("  none")
         else:
             print(breaks.to_string(index=False))
+
+    # Last, so that the tables above are printed and saved either way.
+    check_footnotes(both)
 
 
 if __name__ == "__main__":

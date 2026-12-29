@@ -15,6 +15,20 @@ VERSION_OVERRIDES = {
     "LT": "1999",
 }
 
+# Countries that were on COICOP 1999 when the choice was last reviewed (October
+# 2026); all others were on 2018. The loaders stop if the rule above now gives
+# another version: Eurostat and the OECD keep adding countries to their 2018
+# tables, and a switch changes a country's whole series (DATA_NOTES D22).
+REVIEWED_COICOP_1999 = {
+    "Eurostat": {"AL", "IS", "LT", "MK", "NO", "UK", "XK"},
+    "OECD": {"AUS", "CAN", "CHL", "COL", "CRI", "GBR", "MEX", "NZL", "USA"},
+}
+
+# Breaks in series (flag "b") that have been looked at: (country, year), in the
+# source's own country codes. The loaders stop at any other break, because a
+# break can look like a real change on the map (DATA_NOTES D22).
+REVIEWED_BREAKS = {("AT", 2022), ("BE", 2009)}
+
 # Which source to use per country (ISO-3).
 # Default rule: Eurostat if the country is in it, otherwise the OECD. One
 # source per country for its whole series: sources are never mixed.
@@ -29,7 +43,8 @@ SOURCE_OVERRIDES = {
 
 # Country-measures where the COICOP 1999 and 2018 versions differ by 4+
 # points in at least one year (src/investigate_coicop_versions.py). Value:
-# the largest gap in points, shown as a hover footnote for every year of that
+# the largest gap in points (that script stops if this list no longer matches
+# the data), shown as a hover footnote for every year of that
 # country and measure. Every year, not only the measured ones: the gap can
 # only be measured up to 2022 (where the 1999 data ends), and for LV, RO and
 # CZ it is still large in 2022, so there is no reason to think it closed.
