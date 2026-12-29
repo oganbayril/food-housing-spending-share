@@ -69,13 +69,17 @@ FROZEN_BACK_DATA = {
 # drives a note in the hover.
 HIGH_TOURISM_ISO3 = {"HRV", "GRC", "PRT", "LUX", "ISL", "ESP"}
 
+# When the data on the page was downloaded. Shown on the page and in the README,
+# because the sources revise their figures: update it with every new download.
+DATA_DOWNLOADED = "6 October 2026"
+
 # Time range.
 # Data starts in 1995: from then on (almost) every country reports. Earlier
 # years exist for a few countries only; they stay in the files, but missing
 # years before 1995 are not counted as gaps.
 FIRST_YEAR = 1995
 # The map's year slider ends at 2024 and opens on it. 2025 is left out
-# because only 16 of 38 European countries had published it (2026-10), so
+# because only 18 of 38 European countries had published it (2026-10), so
 # the map would look half empty and the countries present would not be a
 # random sample. 2025 data stays in the processed files.
 MAP_LAST_YEAR = 2024

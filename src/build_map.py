@@ -65,6 +65,7 @@ import data_palette
 import plotly_theme
 from country_codes import ISO3_NAMES
 from decisions import (
+    DATA_DOWNLOADED,
     FIRST_YEAR,
     FROZEN_BACK_DATA,
     MAP_DEFAULT_YEAR,
@@ -840,7 +841,8 @@ The {MAP_DEFAULT_YEAR} values are also in <a href="#table">a table below the map
 </details>
 <h2>How to read it</h2>
 <ul>
-  <li>Official statistics from Eurostat and the OECD.
+  <li>Official statistics from Eurostat and the OECD, downloaded {DATA_DOWNLOADED}. Both revise
+      their figures, so later releases can differ.
       <a href="shares.csv" download>Download the data (CSV)</a>.
       <a href="{REPO_URL}" data-source-link>Source code</a> (method and data decisions included).</li>
   <li>Scroll to zoom; drag to move once zoomed in. World and Europe reset the view.</li>
