@@ -84,7 +84,7 @@ NOT_COMPARABLE = {
 # Countries where tourist spending lowers the shares by more than 5%
 # (src/investigate_tourism.py, 2022). Shares are NOT adjusted; this only
 # drives a note in the hover.
-HIGH_TOURISM_ISO3 = {"HRV", "GRC", "PRT", "LUX", "ISL", "ESP"}
+HIGH_TOURISM_ISO3 = {"HRV", "TUR", "GRC", "PRT", "LUX", "ISL", "ESP"}
 
 # When the data on the page was downloaded. Shown on the page and in the README,
 # because the sources revise their figures: update it with every new download.

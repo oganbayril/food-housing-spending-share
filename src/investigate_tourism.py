@@ -50,7 +50,10 @@ def main():
     combined = combined.drop_duplicates(subset=["REF_AREA", "TRANSACTION"], keep="first")
 
     wide = combined.pivot(index="REF_AREA", columns="TRANSACTION", values="OBS_VALUE")
-    wide = wide.dropna(subset=["P31DC", "P31NC", "P33", "P34"])
+    # Only the two totals are needed for the multiplier. P33 and P34 explain the
+    # difference between them. The table has the totals but not P33 and P34 for
+    # Türkiye, which must not be dropped for that (DATA_NOTES D24).
+    wide = wide.dropna(subset=["P31DC", "P31NC"])
 
     table = pd.DataFrame(index=wide.index)
     table["nonresident_spending_pct"] = wide["P34"] / wide["P31DC"] * 100

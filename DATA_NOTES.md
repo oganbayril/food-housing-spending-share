@@ -107,6 +107,7 @@ Countries where tourist spending lowers shares by more than 5% (L2 below) get
 a hover note (`high_tourism = True`): HR, EL, PT, LU, IS, ES. Not adjusted,
 because there is no residents-only breakdown by category, and adjusting would
 mix sources.
+*Since 30 December 2026 also TR, which the script had left out by mistake (D24).*
 
 ### D6. Provisional values and series breaks: shown, marked in the hover
 Values flagged `p` (provisional, 59 rows in `shares.csv`), `e` (estimated, 8:
@@ -577,6 +578,23 @@ points), Finland (+6.4) and Czechia (+8.7) for housing, the UK (-4.7) for food.
 
 The thresholds are unchanged.
 
+### D24. Türkiye added to the tourism note
+*Corrected 2026-12-30. Script: `src/investigate_tourism.py`. No new download:
+recomputed from the saved raw files.*
+
+The script dropped every country without figures for tourists' spending (P34) and
+residents' spending abroad (P33). The OECD table has neither for Türkiye, but it
+does have the two totals (P31DC and P31NC), and the multiplier needs only those. So
+Türkiye was left out without a message, although its shares are lowered by more
+than 5%.
+
+- Multiplier 1.111: a 25% housing share would be 27.8%, the second largest effect
+  after Croatia. No other country was wrongly left out.
+- Changed: the hover note and `high_tourism` for Türkiye, in every year. No share,
+  tier or correlation changed.
+- Without P33 and P34 the difference between Türkiye's two totals cannot be
+  checked against its parts, as it can for the other six.
+
 ## Missing values (both sources, 1995-2024)
 *Script: `src/check_missing_values.py`*
 
@@ -617,7 +635,8 @@ The total counts all household spending on a country's territory, including
 by foreign visitors, and excludes residents' spending abroad. Tourist spending
 inflates the total, which pushes shares down. Within 5% for most countries;
 on a residents-only total a 25% housing share would be: Croatia 32.4%,
-Greece 27.7%, Portugal 27.6%, Luxembourg 27.3%, Iceland 26.5%, Spain 26.4%.
+Türkiye 27.8% (D24), Greece 27.7%, Portugal 27.6%, Luxembourg 27.3%, Iceland
+26.5%, Spain 26.4%.
 An upper bound for food (tourists do buy food). Malta and Cyprus are probably
 affected but not in the OECD table. 2022 only.
 

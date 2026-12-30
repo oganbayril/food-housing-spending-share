@@ -160,9 +160,9 @@ scripts in `src/`.
 - **Tourist spending is in the total.** Totals cover all spending on a
   country's territory, including by foreign visitors, which lowers the
   shares in tourism-heavy countries. On a residents-only basis a 25% housing
-  share would be up to 32% in Croatia and 27-28% in Greece, Portugal and
-  Luxembourg. Not adjusted; flagged in the hover for six countries. Malta and
-  Cyprus are probably affected but could not be measured.
+  share would be up to 32% in Croatia and 27-28% in Türkiye, Greece, Portugal
+  and Luxembourg. Not adjusted; flagged in the hover for seven countries. Malta
+  and Cyprus are probably affected but could not be measured.
 - **Provisional data.** Recent years are often provisional and may be
   revised; the hover shows the flag. The OECD publishes no provisional flags
   for some series (e.g. the UK), so the absence of a flag is not evidence
